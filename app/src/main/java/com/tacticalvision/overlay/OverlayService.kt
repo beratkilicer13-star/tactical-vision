@@ -27,6 +27,7 @@ import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
 import android.content.pm.ServiceInfo
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import kotlin.math.abs
 
@@ -80,6 +81,26 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
                 languageResult != TextToSpeech.LANG_NOT_SUPPORTED
             textToSpeech?.setSpeechRate(1.05f)
+            textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId == "tv_companion_reply") {
+                        Handler(mainLooper).post {
+                            if (voiceEnabled && !shuttingDown) {
+                                voiceLabel?.text = "DİNLE"
+                                voiceInput?.start()
+                            }
+                        }
+                    }
+                }
+                override fun onError(utteranceId: String?) {
+                    if (utteranceId == "tv_companion_reply") {
+                        Handler(mainLooper).post {
+                            if (voiceEnabled && !shuttingDown) voiceLabel?.text = "MIC"
+                        }
+                    }
+                }
+            })
         }
     }
 
@@ -122,10 +143,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 onText = { text ->
                     if (!voiceEnabled || shuttingDown) return@VoiceInputController
                     val answer = buildCoachReply(text)
+                    voiceLabel?.text = "YANIT"
                     speak(answer)
-                    voiceLabel?.text = "MIC"
-                    voiceLabel?.setTextColor(0xFFE8F4EB.toInt())
-                    voiceEnabled = false
                 },
                 onState = { state ->
                     if (voiceEnabled && !shuttingDown) {
@@ -164,7 +183,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
 
     private fun speak(text: String) {
         if (!speechReady || shuttingDown) return
-        textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tv_companion_reply")
+        val utteranceId = if (voiceEnabled) "tv_companion_reply" else "tv_system_notice"
+        textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
