@@ -31,3 +31,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+dependencies {
+    implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
+}
