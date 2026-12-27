@@ -78,10 +78,10 @@ class MainActivity : Activity() {
 
         val info = label(
             "YENİ: Türkçe mikrofon girişi ve oyun üstü sesli asistan temeli.\n" +
-                "• Ekran yakalama izniyle görünen oyun görüntüsü analiz edilir.\n" +
-                "• Mikrofon düğmesiyle Türkçe konuşma tanıma başlatılır.\n" +
-                "• Asistan mevcut analiz verilerine dayalı kısa yanıt verir.\n\n" +
-                "Not: Bu ilk ses sürümü çevrimdışı, kural tabanlı koçtur; henüz genel amaçlı LLM sohbeti değildir. Görünmeyen rakip konumu çıkarılmaz.",
+                "• Canlı ekran analizi ve oyun HUD yazıları için cihaz içi OCR.\n" +
+                "• Mikrofonla Türkçe konuşma; yanıt bitince otomatik yeniden dinleme.\n" +
+                "• NEXORA Workers AI, sorunu ve metinsel oyun bağlamını yanıtlar.\n\n" +
+                "Gizlilik: Ekran görüntüsü ve ham mikrofon kaydı NEXORA’ya gönderilmez. Tanınan konuşma metni ve kısa HUD özeti gönderilebilir; sunucu sohbet geçmişini saklayabilir. Görünmeyen rakip konumu çıkarılmaz.",
             13f, 0xFFAAB8AE.toInt(), false, 20
         )
         content.addView(info)
