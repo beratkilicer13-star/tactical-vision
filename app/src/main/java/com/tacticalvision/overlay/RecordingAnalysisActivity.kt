@@ -106,16 +106,16 @@ class RecordingAnalysisActivity : Activity() {
             while (timestamp < endMs && !stopped.get()) {
                 val frame = localRetriever.getFrameAtTime(timestamp * 1000L, MediaMetadataRetriever.OPTION_CLOSEST)
                 if (frame != null) {
-                    val poses = Tasks.await(localDetector.process(InputImage.fromBitmap(frame, 0)))
-                    val boxes = poses.mapNotNull { pose ->
-                        val points = pose.allPoseLandmarks
-                            .filter { it.inFrameLikelihood >= 0.40f }
-                            .map { it.position }
-                        if (points.size < 5) null else RectF(
+                    val pose = Tasks.await(localDetector.process(InputImage.fromBitmap(frame, 0)))
+                    val points = pose.allPoseLandmarks
+                        .filter { it.inFrameLikelihood >= 0.40f }
+                        .map { it.position }
+                    val boxes = if (points.size < 5) emptyList() else listOf(
+                        RectF(
                             points.minOf { it.x }, points.minOf { it.y },
                             points.maxOf { it.x }, points.maxOf { it.y }
                         )
-                    }
+                    )
                     val annotated = frame.copy(Bitmap.Config.ARGB_8888, true)
                     val canvas = Canvas(annotated)
                     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
