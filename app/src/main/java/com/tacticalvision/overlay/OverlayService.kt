@@ -42,7 +42,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private lateinit var windowManager: WindowManager
     private lateinit var workerThread: HandlerThread
     private lateinit var worker: Handler
-    private val detector = AttackDirectionDetector()
     private val sceneAnalyzer = SceneVisibilityAnalyzer()
     private val performanceAnalyzer = LivePerformanceAnalyzer()
     private val motionAnalyzer = ScreenMotionAnalyzer()
@@ -51,11 +50,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private var textToSpeech: TextToSpeech? = null
     private var voiceInput: VoiceInputController? = null
     @Volatile private var speechReady = false
-    @Volatile private var lastSpokenLabel = ""
-    @Volatile private var lastSpokenAtMs = 0L
     @Volatile private var latestMotion: ScreenMotionAnalyzer.MotionStatus? = null
     @Volatile private var latestScene: SceneVisibilityAnalyzer.SceneStatus? = null
-    @Volatile private var latestDetection: AttackDirectionDetector.Detection? = null
     @Volatile private var latestMetrics: LivePerformanceAnalyzer.Metrics? = null
     @Volatile private var latestGameText: GameTextAnalyzer.GameTextStatus? = null
     @Volatile private var voiceEnabled = false
@@ -63,7 +59,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
-    private var drawingView: DirectionOverlayView? = null
+    private var drawingView: LiveStatsOverlayView? = null
     private var controlsView: LinearLayout? = null
     private var controlLabel: TextView? = null
     private var voiceLabel: TextView? = null
@@ -106,23 +102,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 }
             })
         }
-    }
-
-    private fun announceDirection(label: String, confidence: Float) {
-        if (!speechReady || shuttingDown || !analysisEnabled) return
-        val now = System.currentTimeMillis()
-        val changed = label != lastSpokenLabel
-        val cooldown = if (changed) 1100L else 2600L
-        if (now - lastSpokenAtMs < cooldown) return
-        lastSpokenLabel = label
-        lastSpokenAtMs = now
-        val certainty = if (confidence >= 0.7f) "belirgin" else "zayıf"
-        textToSpeech?.speak(
-            "Hasar göstergesi: $label. $certainty sinyal.",
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "tv_damage_direction"
-        )
     }
 
     private fun toggleVoice() {
@@ -175,9 +154,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         latestMotion?.let { parts.add("Kamera hareketi: ${it.label}, puan ${it.score}/100") }
         latestScene?.let { parts.add("Görüntü görünürlüğü: ${it.label}") }
         latestMetrics?.let { parts.add("Analiz performansı: ${it.fps.toInt()} FPS, ${it.processingMs} ms") }
-        latestDetection?.takeIf { now - it.timestampMs < 3000L }?.let {
-            parts.add("Ekrandaki hasar göstergesi yönü: ${it.label}, güven ${(it.confidence * 100).toInt()}%")
-        }
         latestGameText?.takeIf { now - it.timestampMs < 8000L }?.let {
             parts.add("Ekranda OCR ile okunan yazılar: ${it.summary()}")
         }
@@ -188,7 +164,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         val q = question.lowercase(Locale("tr", "TR"))
         val motion = latestMotion
         val scene = latestScene
-        val hit = latestDetection?.takeIf { System.currentTimeMillis() - it.timestampMs < 2500L }
         val stats = latestMetrics
         return when {
             q.contains("durum") || q.contains("nasıl") || q.contains("analiz") ->
@@ -201,14 +176,13 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 else "Son birkaç saniyede okunabilir oyun yazısı algılayamadım."
             }
             q.contains("hasar") || q.contains("nereden") || q.contains("sık") || q.contains("ateş") ->
-                if (hit != null) "Ekrandaki hasar göstergesi ${hit.label} yönünü işaret ediyor. Güven seviyesi yaklaşık yüzde ${(hit.confidence * 100).toInt()}."
-                else "Şu anda güvenilir bir kırmızı hasar göstergesi algılamıyorum. Sadece ekranda görünen ipuçlarını yorumlayabilirim."
+                "Hasar yönü göstergesi kaldırıldı. Ekranda açıkça görünen oyun ipuçlarını ve HUD bilgilerini analiz edebilirim."
             q.contains("nişan") || q.contains("aim") || q.contains("hedef") ->
                 "Şu an gerçek isabet veya hedef takibi ölçmüyorum. Kamera hareket göstergesi ${motion?.label ?: "henüz hazır değil"}. Nişangâhı kontrollü tut ve hedefi ekranda gördüğünde küçük düzeltmeler yap."
             q.contains("saldır") || q.contains("push") || q.contains("gir") ->
                 "Yalnızca mevcut görüntüden kesin çatışma kararı veremem. Önce siperini ve kaçış yolunu kontrol et; açık alanda gereksiz bekleme."
             q.contains("merhaba") || q.contains("selam") ->
-                "Merhaba. Canlı analiz verilerini takip ediyorum. Bana durumunu, hasar yönünü veya nişanını sorabilirsin."
+                "Merhaba. Canlı analiz verilerini takip ediyorum. Bana durumunu, ekrandaki bilgileri veya nişanını sorabilirsin."
             else ->
                 "Seni duydum: $question. Şimdilik yerel taktik komutlarını ve canlı analiz verilerini yorumlayabiliyorum. Daha doğal sohbet için sonraki aşamada dil modeli bağlantısı ekleyeceğiz."
         }
@@ -298,14 +272,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                     latestScene = sceneStatus
                     runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
                     gameTextAnalyzer.analyze(image) { textStatus -> latestGameText = textStatus }
-                    val result = detector.analyze(image)
-                    if (result != null) {
-                        latestDetection = result
-                        announceDirection(result.label, result.confidence)
-                        runOnOverlayThread { drawingView?.setDetection(result) }
-                    } else {
-                        runOnOverlayThread { drawingView?.invalidate() }
-                    }
                     val frameMetrics = performanceAnalyzer.recordFrame(frameStartedAt, System.currentTimeMillis())
                     latestMetrics = frameMetrics
                     runOnOverlayThread { drawingView?.setPerformanceMetrics(frameMetrics) }
@@ -341,7 +307,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             return
         }
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        drawingView = DirectionOverlayView(this)
+        drawingView = LiveStatsOverlayView(this)
         drawingParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -509,7 +475,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         latestGameText = null
         latestMotion = null
         latestScene = null
-        latestDetection = null
         latestMetrics = null
         runCatching { imageReader?.setOnImageAvailableListener(null, null) }
         runCatching { virtualDisplay?.release() }
