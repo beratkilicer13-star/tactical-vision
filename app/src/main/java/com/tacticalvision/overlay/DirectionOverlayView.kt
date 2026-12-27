@@ -23,12 +23,22 @@ class DirectionOverlayView(context: Context) : View(context) {
         color = Color.argb(220, 90, 15, 20)
         style = Paint.Style.FILL
     }
+    private val sceneBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(220, 12, 25, 17)
+        style = Paint.Style.FILL
+    }
+    private val sceneTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 12f * resources.displayMetrics.scaledDensity
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    }
     private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(255, 75, 75)
         style = Paint.Style.FILL
     }
 
     @Volatile private var detection: AttackDirectionDetector.Detection? = null
+    @Volatile private var sceneStatus: SceneVisibilityAnalyzer.SceneStatus? = null
     @Volatile private var enabled = true
 
     fun setDetection(value: AttackDirectionDetector.Detection?) {
@@ -36,15 +46,38 @@ class DirectionOverlayView(context: Context) : View(context) {
         postInvalidateOnAnimation()
     }
 
+    fun setSceneStatus(value: SceneVisibilityAnalyzer.SceneStatus) {
+        sceneStatus = value
+        postInvalidateOnAnimation()
+    }
+
     fun setEnabledState(value: Boolean) {
         enabled = value
-        if (!value) detection = null
+        if (!value) {
+            detection = null
+            sceneStatus = null
+        }
         postInvalidateOnAnimation()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!enabled) return
+        val status = sceneStatus
+        if (status != null && System.currentTimeMillis() - status.timestampMs < 1800L) {
+            val label = "GÖRÜŞ: ${status.label}"
+            val padding = 10f * density
+            val boxHeight = 32f * density
+            val boxWidth = sceneTextPaint.measureText(label) + padding * 2
+            val left = (width - boxWidth) / 2f
+            val top = 18f * density
+            canvas.drawRoundRect(
+                RectF(left, top, left + boxWidth, top + boxHeight),
+                9f * density, 9f * density, sceneBoxPaint
+            )
+            canvas.drawText(label, left + padding, top + boxHeight * 0.66f, sceneTextPaint)
+        }
+
         val hit = detection ?: return
         if (System.currentTimeMillis() - hit.timestampMs > 900L) {
             detection = null
