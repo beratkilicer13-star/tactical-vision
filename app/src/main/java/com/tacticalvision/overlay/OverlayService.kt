@@ -47,6 +47,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private val performanceAnalyzer = LivePerformanceAnalyzer()
     private val motionAnalyzer = ScreenMotionAnalyzer()
     private val gameTextAnalyzer = GameTextAnalyzer()
+    private var aiChatClient: AiChatClient? = null
     private var textToSpeech: TextToSpeech? = null
     private var voiceInput: VoiceInputController? = null
     @Volatile private var speechReady = false
@@ -75,6 +76,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     override fun onCreate() {
         super.onCreate()
         textToSpeech = TextToSpeech(applicationContext, this)
+        aiChatClient = AiChatClient(applicationContext)
     }
 
     override fun onInit(status: Int) {
@@ -144,9 +146,18 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 applicationContext,
                 onText = { text ->
                     if (!voiceEnabled || shuttingDown) return@VoiceInputController
-                    val answer = buildCoachReply(text)
-                    voiceLabel?.text = "YANIT"
-                    speak(answer)
+                    voiceLabel?.text = "AI…"
+                    aiChatClient?.send(text, buildLiveContext()) { result ->
+                        if (!voiceEnabled || shuttingDown) return@send
+                        val answer = result.getOrElse { error ->
+                            buildCoachReply(text) + " NEXORA bağlantısı başarısız: ${error.message ?: "ağ hatası"}."
+                        }
+                        voiceLabel?.text = "YANIT"
+                        speak(answer)
+                    } ?: run {
+                        voiceLabel?.text = "YANIT"
+                        speak(buildCoachReply(text))
+                    }
                 },
                 onState = { state ->
                     if (voiceEnabled && !shuttingDown) {
@@ -156,6 +167,21 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             )
         }
         voiceInput?.start()
+    }
+
+    private fun buildLiveContext(): String {
+        val now = System.currentTimeMillis()
+        val parts = mutableListOf<String>()
+        latestMotion?.let { parts.add("Kamera hareketi: ${it.label}, puan ${it.score}/100") }
+        latestScene?.let { parts.add("Görüntü görünürlüğü: ${it.label}") }
+        latestMetrics?.let { parts.add("Analiz performansı: ${it.fps.toInt()} FPS, ${it.processingMs} ms") }
+        latestDetection?.takeIf { now - it.timestampMs < 3000L }?.let {
+            parts.add("Ekrandaki hasar göstergesi yönü: ${it.label}, güven ${(it.confidence * 100).toInt()}%")
+        }
+        latestGameText?.takeIf { now - it.timestampMs < 8000L }?.let {
+            parts.add("Ekranda OCR ile okunan yazılar: ${it.summary()}")
+        }
+        return parts.joinToString("\n")
     }
 
     private fun buildCoachReply(question: String): String {
@@ -478,6 +504,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         performanceAnalyzer.reset()
         motionAnalyzer.reset()
         gameTextAnalyzer.close()
+        runCatching { aiChatClient?.close() }
+        aiChatClient = null
         latestGameText = null
         latestMotion = null
         latestScene = null
