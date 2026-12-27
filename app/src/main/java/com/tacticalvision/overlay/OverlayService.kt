@@ -43,6 +43,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private lateinit var workerThread: HandlerThread
     private lateinit var worker: Handler
     private val detector = AttackDirectionDetector()
+    private val sceneAnalyzer = SceneVisibilityAnalyzer()
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var speechReady = false
     @Volatile private var lastSpokenLabel = ""
@@ -162,6 +163,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 val now = System.currentTimeMillis()
                 if (image != null && analysisEnabled && !shuttingDown && now - lastAnalysisAtMs >= 70L) {
                     lastAnalysisAtMs = now
+                    val sceneStatus = sceneAnalyzer.analyze(image)
+                    runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
                     val result = detector.analyze(image)
                     if (result != null) {
                         announceDirection(result.label, result.confidence)
