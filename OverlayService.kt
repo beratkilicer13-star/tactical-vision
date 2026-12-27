@@ -41,6 +41,7 @@ class OverlayService : Service() {
     private lateinit var workerThread: HandlerThread
     private lateinit var worker: Handler
     private val detector = AttackDirectionDetector()
+    private val sceneAnalyzer = SceneVisibilityAnalyzer()
 
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -125,6 +126,8 @@ class OverlayService : Service() {
                 val now = System.currentTimeMillis()
                 if (image != null && analysisEnabled && !shuttingDown && now - lastAnalysisAtMs >= 70L) {
                     lastAnalysisAtMs = now
+                    val sceneStatus = sceneAnalyzer.analyze(image)
+                    runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
                     val result = detector.analyze(image)
                     if (result != null) {
                         runOnOverlayThread { drawingView?.setDetection(result) }
