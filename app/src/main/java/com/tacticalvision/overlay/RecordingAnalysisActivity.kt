@@ -96,7 +96,7 @@ class RecordingAnalysisActivity : Activity() {
                 ?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
             if (durationMs <= 0L) throw IllegalArgumentException("Video süresi okunamadı.")
             val options = PoseDetectorOptions.Builder()
-                .setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE)
+                .setDetectorMode(PoseDetectorOptions.STREAM_MODE)
                 .build()
             val localDetector = PoseDetection.getClient(options)
             detector = localDetector
