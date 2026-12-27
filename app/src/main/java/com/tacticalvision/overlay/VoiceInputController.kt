@@ -9,7 +9,6 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import androidx.core.content.ContextCompat
 
 /**
  * Lightweight Turkish speech input for the live companion.
@@ -29,7 +28,7 @@ class VoiceInputController(
             android.os.Handler(Looper.getMainLooper()).post { start() }
             return
         }
-        if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             onState("Mikrofon izni gerekli")
             return
         }
