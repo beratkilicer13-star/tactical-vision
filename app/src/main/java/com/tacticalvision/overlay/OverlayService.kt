@@ -45,6 +45,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private val detector = AttackDirectionDetector()
     private val sceneAnalyzer = SceneVisibilityAnalyzer()
     private val performanceAnalyzer = LivePerformanceAnalyzer()
+    private val motionAnalyzer = ScreenMotionAnalyzer()
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var speechReady = false
     @Volatile private var lastSpokenLabel = ""
@@ -165,6 +166,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 if (image != null && analysisEnabled && !shuttingDown && now - lastAnalysisAtMs >= 70L) {
                     lastAnalysisAtMs = now
                     val frameStartedAt = now
+                    val motionStatus = motionAnalyzer.analyze(image)
+                    runOnOverlayThread { drawingView?.setMotionStatus(motionStatus) }
                     val sceneStatus = sceneAnalyzer.analyze(image)
                     runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
                     val result = detector.analyze(image)
@@ -366,6 +369,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     override fun onDestroy() {
         shuttingDown = true
         performanceAnalyzer.reset()
+        motionAnalyzer.reset()
         runCatching { imageReader?.setOnImageAvailableListener(null, null) }
         runCatching { virtualDisplay?.release() }
         runCatching { imageReader?.close() }
