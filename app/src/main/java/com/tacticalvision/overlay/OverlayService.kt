@@ -25,7 +25,6 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
-import android.content.res.Configuration
 import android.content.pm.ServiceInfo
 import android.speech.tts.TextToSpeech
 import java.util.Locale
@@ -47,9 +46,15 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private val performanceAnalyzer = LivePerformanceAnalyzer()
     private val motionAnalyzer = ScreenMotionAnalyzer()
     private var textToSpeech: TextToSpeech? = null
+    private var voiceInput: VoiceInputController? = null
     @Volatile private var speechReady = false
     @Volatile private var lastSpokenLabel = ""
     @Volatile private var lastSpokenAtMs = 0L
+    @Volatile private var latestMotion: ScreenMotionAnalyzer.MotionStatus? = null
+    @Volatile private var latestScene: SceneVisibilityAnalyzer.SceneStatus? = null
+    @Volatile private var latestDetection: AttackDirectionDetector.Detection? = null
+    @Volatile private var latestMetrics: LivePerformanceAnalyzer.Metrics? = null
+    @Volatile private var voiceEnabled = false
 
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -57,6 +62,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private var drawingView: DirectionOverlayView? = null
     private var controlsView: LinearLayout? = null
     private var controlLabel: TextView? = null
+    private var voiceLabel: TextView? = null
     private var drawingParams: WindowManager.LayoutParams? = null
     private var controlsParams: WindowManager.LayoutParams? = null
     @Volatile private var analysisEnabled = true
@@ -92,6 +98,73 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             null,
             "tv_damage_direction"
         )
+    }
+
+    private fun toggleVoice() {
+        if (voiceEnabled) {
+            voiceEnabled = false
+            voiceInput?.stop()
+            voiceLabel?.text = "MIC"
+            voiceLabel?.setTextColor(0xFFE8F4EB.toInt())
+            speak("Sesli asistan kapatıldı.")
+            return
+        }
+        if (!speechReady) {
+            voiceLabel?.text = "TTS?"
+            return
+        }
+        voiceEnabled = true
+        voiceLabel?.text = "DİNLE"
+        voiceLabel?.setTextColor(0xFF8DFF6A.toInt())
+        if (voiceInput == null) {
+            voiceInput = VoiceInputController(
+                applicationContext,
+                onText = { text ->
+                    if (!voiceEnabled || shuttingDown) return@VoiceInputController
+                    val answer = buildCoachReply(text)
+                    speak(answer)
+                    voiceLabel?.text = "MIC"
+                    voiceLabel?.setTextColor(0xFFE8F4EB.toInt())
+                    voiceEnabled = false
+                },
+                onState = { state ->
+                    if (voiceEnabled && !shuttingDown) {
+                        voiceLabel?.text = if (state.startsWith("Dinliyorum")) "DİNLE" else "…"
+                    }
+                }
+            )
+        }
+        voiceInput?.start()
+    }
+
+    private fun buildCoachReply(question: String): String {
+        val q = question.lowercase(Locale("tr", "TR"))
+        val motion = latestMotion
+        val scene = latestScene
+        val hit = latestDetection?.takeIf { System.currentTimeMillis() - it.timestampMs < 2500L }
+        val stats = latestMetrics
+        return when {
+            q.contains("durum") || q.contains("nasıl") || q.contains("analiz") ->
+                "Canlı analiz açık. Kamera hareketi: ${motion?.label ?: "ölçülüyor"}. " +
+                    "Görüntü: ${scene?.label ?: "ölçülüyor"}. " +
+                    "Analiz hızı: ${stats?.fps?.toInt() ?: 0} FPS."
+            q.contains("hasar") || q.contains("nereden") || q.contains("sık") || q.contains("ateş") ->
+                if (hit != null) "Ekrandaki hasar göstergesi ${hit.label} yönünü işaret ediyor. Güven seviyesi yaklaşık yüzde ${(hit.confidence * 100).toInt()}."
+                else "Şu anda güvenilir bir kırmızı hasar göstergesi algılamıyorum. Sadece ekranda görünen ipuçlarını yorumlayabilirim."
+            q.contains("nişan") || q.contains("aim") || q.contains("hedef") ->
+                "Şu an gerçek isabet veya hedef takibi ölçmüyorum. Kamera hareket göstergesi ${motion?.label ?: "henüz hazır değil"}. Nişangâhı kontrollü tut ve hedefi ekranda gördüğünde küçük düzeltmeler yap."
+            q.contains("saldır") || q.contains("push") || q.contains("gir") ->
+                "Yalnızca mevcut görüntüden kesin çatışma kararı veremem. Önce siperini ve kaçış yolunu kontrol et; açık alanda gereksiz bekleme."
+            q.contains("merhaba") || q.contains("selam") ->
+                "Merhaba. Canlı analiz verilerini takip ediyorum. Bana durumunu, hasar yönünü veya nişanını sorabilirsin."
+            else ->
+                "Seni duydum: $question. Şimdilik yerel taktik komutlarını ve canlı analiz verilerini yorumlayabiliyorum. Daha doğal sohbet için sonraki aşamada dil modeli bağlantısı ekleyeceğiz."
+        }
+    }
+
+    private fun speak(text: String) {
+        if (!speechReady || shuttingDown) return
+        textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tv_companion_reply")
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -150,7 +223,6 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private fun startCapture() {
         workerThread = HandlerThread("tv-screen-analyzer").apply { start() }
         worker = Handler(workerThread.looper)
-
         val metrics = resources.displayMetrics
         val screenWidth = metrics.widthPixels.coerceAtLeast(1)
         val screenHeight = metrics.heightPixels.coerceAtLeast(1)
@@ -167,22 +239,22 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                     lastAnalysisAtMs = now
                     val frameStartedAt = now
                     val motionStatus = motionAnalyzer.analyze(image)
+                    latestMotion = motionStatus
                     runOnOverlayThread { drawingView?.setMotionStatus(motionStatus) }
                     val sceneStatus = sceneAnalyzer.analyze(image)
+                    latestScene = sceneStatus
                     runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
                     val result = detector.analyze(image)
                     if (result != null) {
+                        latestDetection = result
                         announceDirection(result.label, result.confidence)
                         runOnOverlayThread { drawingView?.setDetection(result) }
                     } else {
-                        runOnOverlayThread {
-                            val current = drawingView
-                            // Let the drawing view fade old indicators naturally.
-                            current?.invalidate()
-                        }
+                        runOnOverlayThread { drawingView?.invalidate() }
                     }
-                    val metrics = performanceAnalyzer.recordFrame(frameStartedAt, System.currentTimeMillis())
-                    runOnOverlayThread { drawingView?.setPerformanceMetrics(metrics) }
+                    val frameMetrics = performanceAnalyzer.recordFrame(frameStartedAt, System.currentTimeMillis())
+                    latestMetrics = frameMetrics
+                    runOnOverlayThread { drawingView?.setPerformanceMetrics(frameMetrics) }
                 }
             } catch (error: Exception) {
                 android.util.Log.w("TacticalVision", "Frame analysis skipped", error)
@@ -225,9 +297,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-        }
+        ).apply { gravity = Gravity.TOP or Gravity.START }
         windowManager.addView(drawingView, drawingParams)
 
         val controls = LinearLayout(this).apply {
@@ -237,9 +307,15 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             setPadding(dp(8), dp(5), dp(8), dp(5))
         }
         val toggle = TextView(this).apply {
-            text = "TV  ON"
+            text = "TV ON"
             textSize = 12f
             setTextColor(0xFF8DFF6A.toInt())
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+        }
+        val mic = TextView(this).apply {
+            text = "MIC"
+            textSize = 12f
+            setTextColor(0xFFE8F4EB.toInt())
             setPadding(dp(10), dp(7), dp(10), dp(7))
         }
         val close = TextView(this).apply {
@@ -249,9 +325,11 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             setPadding(dp(10), dp(3), dp(8), dp(3))
         }
         controls.addView(toggle)
+        controls.addView(mic)
         controls.addView(close)
         controlsView = controls
         controlLabel = toggle
+        voiceLabel = mic
 
         controlsParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -297,8 +375,12 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!dragged) {
-                        val localX = event.x
-                        if (localX < view.width * 0.72f) toggleAnalysis() else stopSelf()
+                        val x = event.x
+                        when {
+                            x < view.width * 0.40f -> toggleAnalysis()
+                            x < view.width * 0.79f -> toggleVoice()
+                            else -> stopSelf()
+                        }
                     }
                     true
                 }
@@ -310,7 +392,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private fun toggleAnalysis() {
         analysisEnabled = !analysisEnabled
         drawingView?.setEnabledState(analysisEnabled)
-        controlLabel?.text = if (analysisEnabled) "TV  ON" else "TV  OFF"
+        controlLabel?.text = if (analysisEnabled) "TV ON" else "TV OFF"
         controlLabel?.setTextColor(if (analysisEnabled) 0xFF8DFF6A.toInt() else 0xFFFF7777.toInt())
     }
 
@@ -322,15 +404,11 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private fun buildNotification(): Notification {
         val stopIntent = Intent(this, OverlayService::class.java).setAction(ACTION_STOP)
         val stopPending = PendingIntent.getService(
-            this,
-            7302,
-            stopIntent,
+            this, 7302, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val openPending = PendingIntent.getActivity(
-            this,
-            7303,
-            Intent(this, MainActivity::class.java),
+            this, 7303, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         @Suppress("DEPRECATION")
@@ -338,7 +416,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         else Notification.Builder(this)
         return builder
             .setContentTitle("TACTICAL VISION aktif")
-            .setContentText("Ekran hasar ipuçları analiz ediliyor")
+            .setContentText("Canlı ekran analizi ve sesli asistan hazır")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentIntent(openPending)
             .setOngoing(true)
@@ -349,10 +427,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Tactical Vision ekran analizi",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply { description = "Oyun ekranı analiz servisi" }
+                CHANNEL_ID, "Tactical Vision ekran analizi", NotificationManager.IMPORTANCE_LOW
+            ).apply { description = "Oyun ekranı analiz servisi ve sesli asistan" }
             (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .createNotificationChannel(channel)
         }
@@ -368,8 +444,15 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         shuttingDown = true
+        voiceEnabled = false
+        runCatching { voiceInput?.destroy() }
+        voiceInput = null
         performanceAnalyzer.reset()
         motionAnalyzer.reset()
+        latestMotion = null
+        latestScene = null
+        latestDetection = null
+        latestMetrics = null
         runCatching { imageReader?.setOnImageAvailableListener(null, null) }
         runCatching { virtualDisplay?.release() }
         runCatching { imageReader?.close() }
@@ -380,9 +463,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         textToSpeech = null
         runCatching { if (::windowManager.isInitialized) drawingView?.let { windowManager.removeView(it) } }
         runCatching { if (::windowManager.isInitialized) controlsView?.let { windowManager.removeView(it) } }
-        if (::workerThread.isInitialized) {
-            runCatching { workerThread.quitSafely() }
-        }
+        if (::workerThread.isInitialized) runCatching { workerThread.quitSafely() }
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else {
             @Suppress("DEPRECATION")
             stopForeground(true)
