@@ -39,6 +39,7 @@ class DirectionOverlayView(context: Context) : View(context) {
 
     @Volatile private var detection: AttackDirectionDetector.Detection? = null
     @Volatile private var sceneStatus: SceneVisibilityAnalyzer.SceneStatus? = null
+    @Volatile private var performanceMetrics: LivePerformanceAnalyzer.Metrics? = null
     @Volatile private var enabled = true
 
     fun setDetection(value: AttackDirectionDetector.Detection?) {
@@ -51,11 +52,17 @@ class DirectionOverlayView(context: Context) : View(context) {
         postInvalidateOnAnimation()
     }
 
+    fun setPerformanceMetrics(value: LivePerformanceAnalyzer.Metrics) {
+        performanceMetrics = value
+        postInvalidateOnAnimation()
+    }
+
     fun setEnabledState(value: Boolean) {
         enabled = value
         if (!value) {
             detection = null
             sceneStatus = null
+            performanceMetrics = null
         }
         postInvalidateOnAnimation()
     }
@@ -63,6 +70,18 @@ class DirectionOverlayView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!enabled) return
+        val metrics = performanceMetrics
+        if (metrics != null && System.currentTimeMillis() - metrics.timestampMs < 1800L) {
+            val label = "LIVE  ${metrics.fps.toInt()} FPS  •  ${metrics.processingMs} ms"
+            val padding = 9f * density
+            val boxHeight = 29f * density
+            val boxWidth = sceneTextPaint.measureText(label) + padding * 2
+            val left = 14f * density
+            val top = 18f * density
+            canvas.drawRoundRect(RectF(left, top, left + boxWidth, top + boxHeight), 8f * density, 8f * density, sceneBoxPaint)
+            canvas.drawText(label, left + padding, top + boxHeight * 0.66f, sceneTextPaint)
+        }
+
         val status = sceneStatus
         if (status != null && System.currentTimeMillis() - status.timestampMs < 1800L) {
             val label = "GÖRÜŞ: ${status.label}"
