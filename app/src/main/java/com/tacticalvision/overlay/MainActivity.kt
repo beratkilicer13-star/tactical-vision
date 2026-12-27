@@ -69,6 +69,7 @@ class MainActivity : Activity() {
 
         content.addView(actionButton("OVERLAY İZNİNİ AÇ") { requestOverlayPermission() })
         content.addView(actionButton("ANALİZİ BAŞLAT") { startCaptureFlow() }, spaced())
+        content.addView(actionButton("MAÇ KAYDINI ANALİZ ET") { startActivity(Intent(this, RecordingAnalysisActivity::class.java)) }, spaced())
         content.addView(actionButton("SİSTEMİ DURDUR", danger = true) { stopOverlay() }, spaced())
         content.addView(actionButton("SHIZUKU KOMUTUNU KOPYALA") { copyShizukuCommand() }, spaced())
         content.addView(actionButton("SHIZUKU'YU AÇ / İNDİR") { openShizuku() }, spaced())
