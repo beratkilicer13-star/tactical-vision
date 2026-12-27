@@ -2,35 +2,29 @@ package com.tacticalvision.overlay
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Color
+import android.graphics.RectF
 import android.view.View
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 
 class DirectionOverlayView(context: Context) : View(context) {
-    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(235, 255, 55, 55)
-        strokeWidth = 7f * resources.displayMetrics.density
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(55, 255, 30, 30)
-        strokeWidth = 18f * resources.displayMetrics.density
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(245, 255, 70, 70)
-        style = Paint.Style.FILL
-    }
+    private val density = resources.displayMetrics.density
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 14f * resources.displayMetrics.scaledDensity
+        textSize = 12f * resources.displayMetrics.scaledDensity
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
     }
-    private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(215, 90, 15, 20)
+    private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(220, 90, 15, 20)
+        style = Paint.Style.FILL
+    }
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 75, 75)
         style = Paint.Style.FILL
     }
 
@@ -52,47 +46,49 @@ class DirectionOverlayView(context: Context) : View(context) {
         super.onDraw(canvas)
         if (!enabled) return
         val hit = detection ?: return
-        if (System.currentTimeMillis() - hit.timestampMs > 1700L) {
+        if (System.currentTimeMillis() - hit.timestampMs > 900L) {
             detection = null
             return
         }
 
+        // Place a compact indicator at the nearest screen edge; never draw across the center.
+        val margin = 30f * density
         val cx = width / 2f
         val cy = height / 2f
-        val distance = minOf(width, height) * 0.43f
-        val ex = cx + hit.dx * distance
-        val ey = cy + hit.dy * distance
+        val scaleX = (cx - margin) / abs(hit.dx).coerceAtLeast(0.001f)
+        val scaleY = (cy - margin) / abs(hit.dy).coerceAtLeast(0.001f)
+        val distance = minOf(scaleX, scaleY)
+        val ex = (cx + hit.dx * distance).coerceIn(margin, width - margin)
+        val ey = (cy + hit.dy * distance).coerceIn(margin, height - margin)
 
-        canvas.drawLine(cx, cy, ex, ey, glowPaint)
-        canvas.drawLine(cx, cy, ex, ey, linePaint)
-        canvas.drawCircle(cx, cy, 11f * resources.displayMetrics.density, arrowPaint)
+        val label = "${hit.label}  ${(hit.confidence * 100).toInt()}%"
+        val padding = 9f * density
+        val boxWidth = textPaint.measureText(label) + padding * 2 + 18f * density
+        val boxHeight = 32f * density
+        val left = (ex - boxWidth / 2).coerceIn(4f, width - boxWidth - 4f)
+        val top = (ey - boxHeight / 2).coerceIn(4f, height - boxHeight - 4f)
+        canvas.drawRoundRect(
+            RectF(left, top, left + boxWidth, top + boxHeight),
+            10f * density, 10f * density, badgePaint
+        )
 
-        val angle = kotlin.math.atan2(hit.dy, hit.dx)
-        val headLength = 24f * resources.displayMetrics.density
-        val headAngle = Math.toRadians(27.0)
+        val angle = atan2(hit.dy, hit.dx)
+        val arrowLength = 8f * density
+        val arrowX = left + padding + 7f * density
+        val arrowY = ey.coerceIn(top + 10f * density, top + boxHeight - 10f * density)
         val path = Path().apply {
-            moveTo(ex, ey)
+            moveTo(arrowX + cos(angle) * arrowLength, arrowY + sin(angle) * arrowLength)
             lineTo(
-                ex - headLength * kotlin.math.cos(angle - headAngle).toFloat(),
-                ey - headLength * kotlin.math.sin(angle - headAngle).toFloat()
+                arrowX + cos(angle + 2.5f) * arrowLength,
+                arrowY + sin(angle + 2.5f) * arrowLength
             )
             lineTo(
-                ex - headLength * kotlin.math.cos(angle + headAngle).toFloat(),
-                ey - headLength * kotlin.math.sin(angle + headAngle).toFloat()
+                arrowX + cos(angle - 2.5f) * arrowLength,
+                arrowY + sin(angle - 2.5f) * arrowLength
             )
             close()
         }
         canvas.drawPath(path, arrowPaint)
-
-        val label = "ATEŞ YÖNÜ: ${hit.label}  ${((hit.confidence * 100).toInt())}%"
-        val padding = 12f * resources.displayMetrics.density
-        val textWidth = textPaint.measureText(label)
-        val boxWidth = textWidth + padding * 2
-        val boxHeight = 38f * resources.displayMetrics.density
-        val left = (ex - boxWidth / 2).coerceIn(8f, width - boxWidth - 8f)
-        val top = (ey - boxHeight - 22f).coerceIn(8f, height - boxHeight - 8f)
-        val rect = android.graphics.RectF(left, top, left + boxWidth, top + boxHeight)
-        canvas.drawRoundRect(rect, 10f, 10f, boxPaint)
-        canvas.drawText(label, left + padding, top + boxHeight * 0.66f, textPaint)
+        canvas.drawText(label, left + padding + 16f * density, top + boxHeight * 0.66f, textPaint)
     }
 }
