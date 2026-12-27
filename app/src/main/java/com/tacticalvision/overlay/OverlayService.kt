@@ -44,6 +44,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private lateinit var worker: Handler
     private val detector = AttackDirectionDetector()
     private val sceneAnalyzer = SceneVisibilityAnalyzer()
+    private val performanceAnalyzer = LivePerformanceAnalyzer()
     private var textToSpeech: TextToSpeech? = null
     @Volatile private var speechReady = false
     @Volatile private var lastSpokenLabel = ""
@@ -163,6 +164,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 val now = System.currentTimeMillis()
                 if (image != null && analysisEnabled && !shuttingDown && now - lastAnalysisAtMs >= 70L) {
                     lastAnalysisAtMs = now
+                    val frameStartedAt = now
                     val sceneStatus = sceneAnalyzer.analyze(image)
                     runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
                     val result = detector.analyze(image)
@@ -176,6 +178,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                             current?.invalidate()
                         }
                     }
+                    val metrics = performanceAnalyzer.recordFrame(frameStartedAt, System.currentTimeMillis())
+                    runOnOverlayThread { drawingView?.setPerformanceMetrics(metrics) }
                 }
             } catch (error: Exception) {
                 android.util.Log.w("TacticalVision", "Frame analysis skipped", error)
@@ -361,6 +365,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         shuttingDown = true
+        performanceAnalyzer.reset()
         runCatching { imageReader?.setOnImageAvailableListener(null, null) }
         runCatching { virtualDisplay?.release() }
         runCatching { imageReader?.close() }
