@@ -4,11 +4,10 @@ import android.media.Image
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * Heuristic detector for visible red directional damage cues near the screen edge.
+ * Detects visible red directional damage cues near the screen edge.
  * It does not inspect game memory or infer hidden player coordinates.
  */
 class AttackDirectionDetector {
@@ -20,9 +19,6 @@ class AttackDirectionDetector {
         val timestampMs: Long
     )
 
-    private var previousSector = -1
-    private var stableFrames = 0
-
     fun analyze(image: Image): Detection? {
         val plane = image.planes.firstOrNull() ?: return null
         val buffer = plane.buffer
@@ -33,17 +29,14 @@ class AttackDirectionDetector {
         val counts = IntArray(8)
         val sumX = FloatArray(8)
         val sumY = FloatArray(8)
-        val sumWeight = FloatArray(8)
-
-        // Sample every second pixel to keep the work bounded on mid-range devices.
-        val step = 2
         val minRadius = 0.70f
         val topLimit = (height * 0.035f).toInt()
         val bottomLimit = (height * 0.93f).toInt()
 
-        for (y in topLimit until bottomLimit step step) {
+        // Keep sampling bounded while responding on the first qualifying frame.
+        for (y in topLimit until bottomLimit step 2) {
             val ny = ((y.toFloat() / height) - 0.5f) * 2f
-            for (x in 0 until width step step) {
+            for (x in 0 until width step 2) {
                 val nx = ((x.toFloat() / width) - 0.5f) * 2f
                 if (max(abs(nx), abs(ny)) < minRadius) continue
 
@@ -52,8 +45,6 @@ class AttackDirectionDetector {
                 val red = buffer.get(offset).toInt() and 0xFF
                 val green = buffer.get(offset + 1).toInt() and 0xFF
                 val blue = buffer.get(offset + 2).toInt() and 0xFF
-
-                // Red-dominant pixels only; neutral HUD elements are ignored.
                 if (red < 150 || red - green < 58 || red - blue < 48 || red < green * 1.35f) continue
 
                 val length = sqrt(nx * nx + ny * ny).coerceAtLeast(0.001f)
@@ -65,7 +56,6 @@ class AttackDirectionDetector {
                 counts[sector]++
                 sumX[sector] += dx * weight
                 sumY[sector] += dy * weight
-                sumWeight[sector] += weight
             }
         }
 
@@ -77,22 +67,14 @@ class AttackDirectionDetector {
                 bestSector = i
             }
         }
+        if (bestSector < 0 || bestCount < 12) return null
 
-        if (bestSector < 0 || bestCount < 12) {
-            previousSector = -1
-            stableFrames = 0
-            return null
-        }
+        val magnitude = sqrt(
+            sumX[bestSector] * sumX[bestSector] +
+                sumY[bestSector] * sumY[bestSector]
+        )
+        if (magnitude <= 0f) return null
 
-        if (bestSector == previousSector) stableFrames++ else {
-            previousSector = bestSector
-            stableFrames = 1
-        }
-        // Require two adjacent frames to reduce one-frame false positives.
-        if (stableFrames < 2) return null
-
-        val magnitude = sqrt(sumX[bestSector] * sumX[bestSector] + sumY[bestSector] * sumY[bestSector])
-        if (magnitude <= 0f || sumWeight[bestSector] <= 0f) return null
         val dx = sumX[bestSector] / magnitude
         val dy = sumY[bestSector] / magnitude
         val confidence = (bestCount / 90f).coerceIn(0.25f, 0.95f)
