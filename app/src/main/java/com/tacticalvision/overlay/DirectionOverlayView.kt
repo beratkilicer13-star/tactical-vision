@@ -40,6 +40,7 @@ class DirectionOverlayView(context: Context) : View(context) {
     @Volatile private var detection: AttackDirectionDetector.Detection? = null
     @Volatile private var sceneStatus: SceneVisibilityAnalyzer.SceneStatus? = null
     @Volatile private var performanceMetrics: LivePerformanceAnalyzer.Metrics? = null
+    @Volatile private var motionStatus: ScreenMotionAnalyzer.MotionStatus? = null
     @Volatile private var enabled = true
 
     fun setDetection(value: AttackDirectionDetector.Detection?) {
@@ -49,6 +50,11 @@ class DirectionOverlayView(context: Context) : View(context) {
 
     fun setSceneStatus(value: SceneVisibilityAnalyzer.SceneStatus) {
         sceneStatus = value
+        postInvalidateOnAnimation()
+    }
+
+    fun setMotionStatus(value: ScreenMotionAnalyzer.MotionStatus) {
+        motionStatus = value
         postInvalidateOnAnimation()
     }
 
@@ -63,6 +69,7 @@ class DirectionOverlayView(context: Context) : View(context) {
             detection = null
             sceneStatus = null
             performanceMetrics = null
+            motionStatus = null
         }
         postInvalidateOnAnimation()
     }
@@ -70,6 +77,18 @@ class DirectionOverlayView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!enabled) return
+        val motion = motionStatus
+        if (motion != null && System.currentTimeMillis() - motion.timestampMs < 1800L) {
+            val label = "KAMERA  ${motion.label}  ${motion.score}%"
+            val padding = 9f * density
+            val boxHeight = 28f * density
+            val boxWidth = sceneTextPaint.measureText(label) + padding * 2
+            val left = 14f * density
+            val top = 53f * density
+            canvas.drawRoundRect(RectF(left, top, left + boxWidth, top + boxHeight), 8f * density, 8f * density, sceneBoxPaint)
+            canvas.drawText(label, left + padding, top + boxHeight * 0.66f, sceneTextPaint)
+        }
+
         val metrics = performanceMetrics
         if (metrics != null && System.currentTimeMillis() - metrics.timestampMs < 1800L) {
             val label = "LIVE  ${metrics.fps.toInt()} FPS  •  ${metrics.processingMs} ms"
