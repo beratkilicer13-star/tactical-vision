@@ -63,7 +63,10 @@ class AiChatClient(context: Context) {
                     val response = stream?.use { input ->
                         BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { it.readText() }
                     }.orEmpty()
-                    if (code !in 200..299) throw IllegalStateException("NEXORA HTTP $code")
+                    if (code !in 200..299) {
+                        val detail = response.replace(Regex("\\s+"), " ").trim().take(350)
+                        throw IllegalStateException("NEXORA HTTP $code${if (detail.isNotBlank()) ": $detail" else ""}")
+                    }
                     extractReply(response)
                 } finally {
                     connection.disconnect()
