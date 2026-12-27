@@ -5,18 +5,20 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Color
+import android.graphics.RectF
 import android.view.View
 
 class DirectionOverlayView(context: Context) : View(context) {
+    private val density = resources.displayMetrics.density
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(235, 255, 55, 55)
-        strokeWidth = 7f * resources.displayMetrics.density
+        strokeWidth = 7f * density
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(55, 255, 30, 30)
-        strokeWidth = 18f * resources.displayMetrics.density
+        strokeWidth = 18f * density
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
@@ -33,8 +35,18 @@ class DirectionOverlayView(context: Context) : View(context) {
         color = Color.argb(215, 90, 15, 20)
         style = Paint.Style.FILL
     }
+    private val sceneBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(220, 12, 25, 17)
+        style = Paint.Style.FILL
+    }
+    private val sceneTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 12f * resources.displayMetrics.scaledDensity
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+    }
 
     @Volatile private var detection: AttackDirectionDetector.Detection? = null
+    @Volatile private var sceneStatus: SceneVisibilityAnalyzer.SceneStatus? = null
     @Volatile private var enabled = true
 
     fun setDetection(value: AttackDirectionDetector.Detection?) {
@@ -42,15 +54,36 @@ class DirectionOverlayView(context: Context) : View(context) {
         postInvalidateOnAnimation()
     }
 
+    fun setSceneStatus(value: SceneVisibilityAnalyzer.SceneStatus) {
+        sceneStatus = value
+        postInvalidateOnAnimation()
+    }
+
     fun setEnabledState(value: Boolean) {
         enabled = value
-        if (!value) detection = null
+        if (!value) {
+            detection = null
+            sceneStatus = null
+        }
         postInvalidateOnAnimation()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!enabled) return
+
+        val status = sceneStatus
+        if (status != null && System.currentTimeMillis() - status.timestampMs < 1800L) {
+            val label = "GÖRÜŞ: ${status.label}"
+            val padding = 10f * density
+            val boxHeight = 32f * density
+            val boxWidth = sceneTextPaint.measureText(label) + padding * 2
+            val left = (width - boxWidth) / 2f
+            val top = 18f * density
+            canvas.drawRoundRect(RectF(left, top, left + boxWidth, top + boxHeight), 9f, 9f, sceneBoxPaint)
+            canvas.drawText(label, left + padding, top + boxHeight * 0.66f, sceneTextPaint)
+        }
+
         val hit = detection ?: return
         if (System.currentTimeMillis() - hit.timestampMs > 1700L) {
             detection = null
@@ -65,10 +98,10 @@ class DirectionOverlayView(context: Context) : View(context) {
 
         canvas.drawLine(cx, cy, ex, ey, glowPaint)
         canvas.drawLine(cx, cy, ex, ey, linePaint)
-        canvas.drawCircle(cx, cy, 11f * resources.displayMetrics.density, arrowPaint)
+        canvas.drawCircle(cx, cy, 11f * density, arrowPaint)
 
         val angle = kotlin.math.atan2(hit.dy, hit.dx)
-        val headLength = 24f * resources.displayMetrics.density
+        val headLength = 24f * density
         val headAngle = Math.toRadians(27.0)
         val path = Path().apply {
             moveTo(ex, ey)
@@ -84,14 +117,14 @@ class DirectionOverlayView(context: Context) : View(context) {
         }
         canvas.drawPath(path, arrowPaint)
 
-        val label = "ATEŞ YÖNÜ: ${hit.label}  ${((hit.confidence * 100).toInt())}%"
-        val padding = 12f * resources.displayMetrics.density
+        val label = "ATEŞ YÖNÜ: ${hit.label}  ${(hit.confidence * 100).toInt()}%"
+        val padding = 12f * density
         val textWidth = textPaint.measureText(label)
         val boxWidth = textWidth + padding * 2
-        val boxHeight = 38f * resources.displayMetrics.density
+        val boxHeight = 38f * density
         val left = (ex - boxWidth / 2).coerceIn(8f, width - boxWidth - 8f)
         val top = (ey - boxHeight - 22f).coerceIn(8f, height - boxHeight - 8f)
-        val rect = android.graphics.RectF(left, top, left + boxWidth, top + boxHeight)
+        val rect = RectF(left, top, left + boxWidth, top + boxHeight)
         canvas.drawRoundRect(rect, 10f, 10f, boxPaint)
         canvas.drawText(label, left + padding, top + boxHeight * 0.66f, textPaint)
     }
