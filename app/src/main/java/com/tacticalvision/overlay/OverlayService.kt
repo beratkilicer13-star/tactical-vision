@@ -46,6 +46,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private val sceneAnalyzer = SceneVisibilityAnalyzer()
     private val performanceAnalyzer = LivePerformanceAnalyzer()
     private val motionAnalyzer = ScreenMotionAnalyzer()
+    private val gameTextAnalyzer = GameTextAnalyzer()
     private var textToSpeech: TextToSpeech? = null
     private var voiceInput: VoiceInputController? = null
     @Volatile private var speechReady = false
@@ -55,6 +56,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     @Volatile private var latestScene: SceneVisibilityAnalyzer.SceneStatus? = null
     @Volatile private var latestDetection: AttackDirectionDetector.Detection? = null
     @Volatile private var latestMetrics: LivePerformanceAnalyzer.Metrics? = null
+    @Volatile private var latestGameText: GameTextAnalyzer.GameTextStatus? = null
     @Volatile private var voiceEnabled = false
 
     private var projection: MediaProjection? = null
@@ -167,6 +169,11 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 "Canlı analiz açık. Kamera hareketi: ${motion?.label ?: "ölçülüyor"}. " +
                     "Görüntü: ${scene?.label ?: "ölçülüyor"}. " +
                     "Analiz hızı: ${stats?.fps?.toInt() ?: 0} FPS."
+            q.contains("ekranda") || q.contains("yaz") || q.contains("bildirim") || q.contains("öldürme") || q.contains("kill") -> {
+                val visibleText = latestGameText?.takeIf { System.currentTimeMillis() - it.timestampMs < 8000L }
+                if (visibleText != null) "Ekranda okuyabildiğim yazılar: ${visibleText.summary()}."
+                else "Son birkaç saniyede okunabilir oyun yazısı algılayamadım."
+            }
             q.contains("hasar") || q.contains("nereden") || q.contains("sık") || q.contains("ateş") ->
                 if (hit != null) "Ekrandaki hasar göstergesi ${hit.label} yönünü işaret ediyor. Güven seviyesi yaklaşık yüzde ${(hit.confidence * 100).toInt()}."
                 else "Şu anda güvenilir bir kırmızı hasar göstergesi algılamıyorum. Sadece ekranda görünen ipuçlarını yorumlayabilirim."
@@ -264,6 +271,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                     val sceneStatus = sceneAnalyzer.analyze(image)
                     latestScene = sceneStatus
                     runOnOverlayThread { drawingView?.setSceneStatus(sceneStatus) }
+                    gameTextAnalyzer.analyze(image) { textStatus -> latestGameText = textStatus }
                     val result = detector.analyze(image)
                     if (result != null) {
                         latestDetection = result
@@ -469,6 +477,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         voiceInput = null
         performanceAnalyzer.reset()
         motionAnalyzer.reset()
+        gameTextAnalyzer.close()
+        latestGameText = null
         latestMotion = null
         latestScene = null
         latestDetection = null
