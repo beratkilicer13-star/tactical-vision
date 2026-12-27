@@ -27,9 +27,11 @@ import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
 import android.content.res.Configuration
 import android.content.pm.ServiceInfo
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import kotlin.math.abs
 
-class OverlayService : Service() {
+class OverlayService : Service(), TextToSpeech.OnInitListener {
 
     companion object {
         const val ACTION_STOP = "com.tacticalvision.overlay.STOP"
@@ -41,6 +43,10 @@ class OverlayService : Service() {
     private lateinit var workerThread: HandlerThread
     private lateinit var worker: Handler
     private val detector = AttackDirectionDetector()
+    private var textToSpeech: TextToSpeech? = null
+    @Volatile private var speechReady = false
+    @Volatile private var lastSpokenLabel = ""
+    @Volatile private var lastSpokenAtMs = 0L
 
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -53,6 +59,37 @@ class OverlayService : Service() {
     @Volatile private var analysisEnabled = true
     @Volatile private var shuttingDown = false
     @Volatile private var lastAnalysisAtMs = 0L
+
+    override fun onCreate() {
+        super.onCreate()
+        textToSpeech = TextToSpeech(applicationContext, this)
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val languageResult = textToSpeech?.setLanguage(Locale("tr", "TR"))
+            speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+            textToSpeech?.setSpeechRate(1.05f)
+        }
+    }
+
+    private fun announceDirection(label: String, confidence: Float) {
+        if (!speechReady || shuttingDown || !analysisEnabled) return
+        val now = System.currentTimeMillis()
+        val changed = label != lastSpokenLabel
+        val cooldown = if (changed) 1100L else 2600L
+        if (now - lastSpokenAtMs < cooldown) return
+        lastSpokenLabel = label
+        lastSpokenAtMs = now
+        val certainty = if (confidence >= 0.7f) "belirgin" else "zayıf"
+        textToSpeech?.speak(
+            "Hasar göstergesi: $label. $certainty sinyal.",
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "tv_damage_direction"
+        )
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -127,6 +164,7 @@ class OverlayService : Service() {
                     lastAnalysisAtMs = now
                     val result = detector.analyze(image)
                     if (result != null) {
+                        announceDirection(result.label, result.confidence)
                         runOnOverlayThread { drawingView?.setDetection(result) }
                     } else {
                         runOnOverlayThread {
@@ -324,6 +362,10 @@ class OverlayService : Service() {
         runCatching { virtualDisplay?.release() }
         runCatching { imageReader?.close() }
         runCatching { projection?.stop() }
+        speechReady = false
+        runCatching { textToSpeech?.stop() }
+        runCatching { textToSpeech?.shutdown() }
+        textToSpeech = null
         runCatching { if (::windowManager.isInitialized) drawingView?.let { windowManager.removeView(it) } }
         runCatching { if (::windowManager.isInitialized) controlsView?.let { windowManager.removeView(it) } }
         if (::workerThread.isInitialized) {
