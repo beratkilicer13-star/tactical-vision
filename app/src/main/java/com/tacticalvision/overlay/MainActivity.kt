@@ -1,16 +1,17 @@
 package com.tacticalvision.overlay
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -25,6 +26,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_OVERLAY = 4101
         private const val REQUEST_CAPTURE = 4102
+        private const val REQUEST_MICROPHONE = 4103
         const val EXTRA_RESULT_CODE = "projection_result_code"
         const val EXTRA_RESULT_DATA = "projection_result_data"
     }
@@ -46,16 +48,14 @@ class MainActivity : Activity() {
             setPadding(dp(22), dp(22), dp(22), dp(22))
             setBackgroundColor(0xFF090D0B.toInt())
         }
-
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
         scroll.addView(content)
-
         content.addView(label("TACTICAL VISION", 26f, 0xFFE8F4EB.toInt(), true, 18))
-        content.addView(label("FLOATING COMBAT ANALYSIS  /  V1.0", 11f, 0xFF8DFF6A.toInt(), true, 22))
+        content.addView(label("AI COMPANION  /  VOICE FOUNDATION", 11f, 0xFF8DFF6A.toInt(), true, 22))
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -68,22 +68,21 @@ class MainActivity : Activity() {
         content.addView(panel, matchWidth().apply { bottomMargin = dp(20) })
 
         content.addView(actionButton("OVERLAY İZNİNİ AÇ") { requestOverlayPermission() })
-        content.addView(actionButton("ANALİZİ BAŞLAT") { startCaptureFlow() }, spaced())
-        content.addView(actionButton("MAÇ KAYDINI ANALİZ ET") { startActivity(Intent(this, RecordingAnalysisActivity::class.java)) }, spaced())
+        content.addView(actionButton("CANLI ANALİZ + SESLİ ASİSTANI BAŞLAT") { startCaptureFlow() }, spaced())
+        content.addView(actionButton("MAÇ KAYDINI ANALİZ ET") {
+            startActivity(Intent(this, RecordingAnalysisActivity::class.java))
+        }, spaced())
         content.addView(actionButton("SİSTEMİ DURDUR", danger = true) { stopOverlay() }, spaced())
         content.addView(actionButton("SHIZUKU KOMUTUNU KOPYALA") { copyShizukuCommand() }, spaced())
         content.addView(actionButton("SHIZUKU'YU AÇ / İNDİR") { openShizuku() }, spaced())
 
         val info = label(
-            "NASIL ÇALIŞIR?\n" +
-                "• Ekran yakalama izniyle yalnızca görünen oyun görüntüsü incelenir.\n" +
-                "• Ekran kenarındaki kırmızı hasar ipuçları algılanır.\n" +
-                "• Algılanan yön, oyunun üzerinde çizgi ve ok olarak gösterilir.\n\n" +
-                "Bu sürüm gerçek oyuncu koordinatı bulmaz. Ekranda uygun hasar göstergesi yoksa yön tespiti yapamaz. Her oyun oturumunda ekran yakalama iznini yeniden vermen gerekir.",
-            13f,
-            0xFFAAB8AE.toInt(),
-            false,
-            20
+            "YENİ: Türkçe mikrofon girişi ve oyun üstü sesli asistan temeli.\n" +
+                "• Ekran yakalama izniyle görünen oyun görüntüsü analiz edilir.\n" +
+                "• Mikrofon düğmesiyle Türkçe konuşma tanıma başlatılır.\n" +
+                "• Asistan mevcut analiz verilerine dayalı kısa yanıt verir.\n\n" +
+                "Not: Bu ilk ses sürümü çevrimdışı, kural tabanlı koçtur; henüz genel amaçlı LLM sohbeti değildir. Görünmeyen rakip konumu çıkarılmaz.",
+            13f, 0xFFAAB8AE.toInt(), false, 20
         )
         content.addView(info)
         setContentView(scroll)
@@ -106,7 +105,28 @@ class MainActivity : Activity() {
             requestOverlayPermission()
             return
         }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE)
+            return
+        }
+        requestCaptureConsent()
+    }
+
+    private fun requestCaptureConsent() {
         startActivityForResult(projectionManager.createScreenCaptureIntent(), REQUEST_CAPTURE)
+    }
+
+    @Deprecated("Runtime permission callback retained for broad Android compatibility")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_MICROPHONE) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                toast("Mikrofon izni verildi")
+            } else {
+                toast("Mikrofon izni verilmedi; canlı analiz sesli sohbet olmadan başlayacak")
+            }
+            requestCaptureConsent()
+        }
     }
 
     @Deprecated("Activity result callback retained for broad Android compatibility")
@@ -114,11 +134,7 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
             REQUEST_OVERLAY -> {
-                if (Settings.canDrawOverlays(this)) {
-                    toast("Overlay izni verildi. Analizi başlatabilirsin.")
-                } else {
-                    toast("Overlay izni verilmedi")
-                }
+                toast(if (Settings.canDrawOverlays(this)) "Overlay izni verildi" else "Overlay izni verilmedi")
                 refreshStatus()
             }
             REQUEST_CAPTURE -> {
@@ -128,10 +144,8 @@ class MainActivity : Activity() {
                         putExtra(EXTRA_RESULT_DATA, data)
                     }
                     startForegroundService(serviceIntent)
-                    toast("Analiz servisi başlatılıyor")
-                } else {
-                    toast("Ekran yakalama izni verilmedi")
-                }
+                    toast("Canlı analiz başlatılıyor")
+                } else toast("Ekran yakalama izni verilmedi")
             }
         }
     }
@@ -156,17 +170,16 @@ class MainActivity : Activity() {
 
     private fun refreshStatus() {
         val overlay = if (Settings.canDrawOverlays(this)) "VERİLDİ" else "GEREKLİ"
+        val mic = if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) "VERİLDİ" else "BAŞLATIRKEN İSTENECEK"
         val shizuku = if (packageInstalled("moe.shizuku.privileged.api")) "KURULU" else "KURULU DEĞİL (İSTEĞE BAĞLI)"
-        statusText.text = "Overlay izni: $overlay\nShizuku: $shizuku\nEkran analizi: servis başlatılınca aktif"
+        statusText.text = "Overlay: $overlay\nMikrofon: $mic\nShizuku: $shizuku\nCanlı analiz: servis başlatılınca aktif"
     }
 
     private fun packageInstalled(name: String): Boolean = try {
         @Suppress("DEPRECATION")
         packageManager.getPackageInfo(name, 0)
         true
-    } catch (_: Exception) {
-        false
-    }
+    } catch (_: Exception) { false }
 
     private fun actionButton(text: String, danger: Boolean = false, action: () -> Unit): Button {
         return Button(this).apply {
@@ -201,10 +214,8 @@ class MainActivity : Activity() {
         }
 
     private fun matchWidth() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
     )
-
     private fun spaced() = matchWidth().apply { topMargin = dp(10) }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
