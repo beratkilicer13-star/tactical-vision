@@ -21,7 +21,7 @@
     <string name="use_location">Use my location</string>
     <string name="manual_location">Enter coordinates</string>
     <string name="test_voice">Test voice</string>
-    <string name="test_adhan">Adhan test</string>
+    <string name="test_adhan">Ezan Testi</string>
     <string name="stop_adhan">Stop adhan</string>
     <string name="permissions">Alarm and notification access</string>
     <string name="battery_help">Battery settings</string>
