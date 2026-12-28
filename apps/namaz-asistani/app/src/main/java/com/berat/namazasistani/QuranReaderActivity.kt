@@ -4,7 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
-import android.net.Uri
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -31,7 +32,11 @@ class QuranReaderActivity : Activity() {
     private lateinit var surahTitle: TextView
     private lateinit var verses: TextView
     private lateinit var chooseButton: Button
+    private lateinit var audioButton: Button
+    private lateinit var favoriteButton: Button
+    private var player: MediaPlayer? = null
     private var currentSurah = 1
+    private val readerPrefs by lazy { getSharedPreferences("quran_reader", MODE_PRIVATE) }
     private var currentPlainText = ""
     private val surahNames = listOf(
         "Fâtiha", "Bakara", "Âl-i İmrân", "Nisâ", "Mâide", "En’âm", "A’râf", "Enfâl", "Tevbe", "Yûnus",
@@ -68,24 +73,47 @@ class QuranReaderActivity : Activity() {
             setPadding(0, dp(6), 0, dp(8))
         }
         column.addView(status)
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val navigation = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        navigation.addView(Button(this).apply {
+            text = "Önceki"
+            isAllCaps = false
+            setOnClickListener { loadSurah((currentSurah - 1).coerceAtLeast(1)) }
+        }, LinearLayout.LayoutParams(0, dp(46), 1f))
         chooseButton = Button(this).apply {
             text = "Sure seç"
             isAllCaps = false
             setOnClickListener { chooseSurah() }
         }
-        controls.addView(chooseButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(Button(this).apply {
+        navigation.addView(chooseButton, LinearLayout.LayoutParams(0, dp(46), 1f))
+        navigation.addView(Button(this).apply {
+            text = "Sonraki"
+            isAllCaps = false
+            setOnClickListener { loadSurah((currentSurah + 1).coerceAtMost(114)) }
+        }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        column.addView(navigation)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        audioButton = Button(this).apply {
             text = "Dinle"
             isAllCaps = false
             setOnClickListener { playSurah() }
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(Button(this).apply {
+        }
+        actions.addView(audioButton, LinearLayout.LayoutParams(0, dp(46), 1f))
+        actions.addView(Button(this).apply {
             text = "Paylaş"
             isAllCaps = false
             setOnClickListener { shareSurah() }
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        column.addView(controls)
+        }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        favoriteButton = Button(this).apply {
+            isAllCaps = false
+            setOnClickListener { toggleFavorite() }
+        }
+        actions.addView(favoriteButton, LinearLayout.LayoutParams(0, dp(46), 1f))
+        column.addView(actions)
+        column.addView(Button(this).apply {
+            text = "Favori surelerim"
+            isAllCaps = false
+            setOnClickListener { showFavorites() }
+        }, LinearLayout.LayoutParams(-1, dp(44)))
         column.addView(Button(this).apply {
             text = "Tüm Kur’an metnini ve meali indir (çevrimdışı)"
             isAllCaps = false
@@ -126,7 +154,8 @@ class QuranReaderActivity : Activity() {
             addView(column)
         }
         setContentView(scroll)
-        loadSurah(1)
+        currentSurah = readerPrefs.getInt("last_surah", 1).coerceIn(1, 114)
+        loadSurah(currentSurah)
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -150,6 +179,8 @@ class QuranReaderActivity : Activity() {
 
     private fun loadSurah(number: Int) {
         currentSurah = number.coerceIn(1, 114)
+        readerPrefs.edit().putInt("last_surah", currentSurah).apply()
+        stopAudio()
         surahTitle.text = "${currentSurah}. ${surahNames[currentSurah - 1]}"
         status.text = "Kayıtlı içerik kontrol ediliyor…"
         verses.text = ""
@@ -247,6 +278,7 @@ class QuranReaderActivity : Activity() {
         val count = ar.optInt("numberOfAyahs", ayahsAr.length())
         surahTitle.text = "${currentSurah}. ${surahNames[currentSurah - 1]}  •  $officialName"
         status.text = "$count ayet • ${if (cached) "Cihazdan çevrimdışı açıldı" else "İnternetten indirildi ve cihazda saklandı"}"
+        updateFavoriteLabel()
     }
 
     private fun downloadAll() {
@@ -286,12 +318,101 @@ class QuranReaderActivity : Activity() {
     }
 
     private fun playSurah() {
-        val audioUrl = "https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/$currentSurah.mp3"
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(audioUrl)))
-        }.onFailure {
-            status.text = "Ses kaydı açılamadı. İnternet bağlantısını kontrol et."
+        val existing = player
+        if (existing != null) {
+            if (runCatching { existing.isPlaying }.getOrDefault(false)) {
+                runCatching { existing.pause() }
+                audioButton.text = "Devam et"
+                status.text = "Tilavet duraklatıldı."
+            } else {
+                runCatching { existing.start() }
+                audioButton.text = "Duraklat"
+                status.text = "Tilavet sürüyor."
+            }
+            return
         }
+        val audioUrl = "https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/$currentSurah.mp3"
+        val media = MediaPlayer()
+        player = media
+        audioButton.isEnabled = false
+        audioButton.text = "Yükleniyor"
+        status.text = "Sure tilaveti yükleniyor…"
+        runCatching {
+            media.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            media.setDataSource(audioUrl)
+            media.setOnPreparedListener {
+                it.start()
+                audioButton.isEnabled = true
+                audioButton.text = "Duraklat"
+                status.text = "Sure tilaveti çalıyor."
+            }
+            media.setOnCompletionListener {
+                releaseAudio()
+                status.text = "Sure tilaveti tamamlandı."
+            }
+            media.setOnErrorListener { _, _, _ ->
+                releaseAudio()
+                status.text = "Ses kaydı açılamadı. İnternet bağlantısını kontrol et."
+                true
+            }
+            media.prepareAsync()
+        }.onFailure {
+            releaseAudio()
+            status.text = "Ses kaydı başlatılamadı."
+        }
+    }
+
+    private fun stopAudio() {
+        releaseAudio()
+        if (::audioButton.isInitialized) {
+            audioButton.isEnabled = true
+            audioButton.text = "Dinle"
+        }
+    }
+
+    private fun releaseAudio() {
+        val active = player
+        player = null
+        if (active != null) runCatching { active.release() }
+        if (::audioButton.isInitialized) {
+            audioButton.isEnabled = true
+            audioButton.text = "Dinle"
+        }
+    }
+
+    private fun favoriteSet(): MutableSet<String> =
+        readerPrefs.getStringSet("favorite_surahs", emptySet()).orEmpty().toMutableSet()
+
+    private fun toggleFavorite() {
+        val favorites = favoriteSet()
+        val key = currentSurah.toString()
+        if (!favorites.add(key)) favorites.remove(key)
+        readerPrefs.edit().putStringSet("favorite_surahs", favorites).apply()
+        updateFavoriteLabel()
+    }
+
+    private fun updateFavoriteLabel() {
+        if (!::favoriteButton.isInitialized) return
+        favoriteButton.text = if (favoriteSet().contains(currentSurah.toString())) "Favoriden çıkar" else "Favorile"
+    }
+
+    private fun showFavorites() {
+        val favorites = favoriteSet().mapNotNull { it.toIntOrNull() }.filter { it in 1..114 }.sorted()
+        if (favorites.isEmpty()) {
+            android.widget.Toast.makeText(this, "Henüz favori sure eklemedin.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = favorites.map { "$it. ${surahNames[it - 1]}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Favori surelerim")
+            .setItems(labels) { _, which -> loadSurah(favorites[which]) }
+            .setNegativeButton("Kapat", null)
+            .show()
     }
 
     private fun shareSurah() {
@@ -303,7 +424,13 @@ class QuranReaderActivity : Activity() {
         startActivity(Intent.createChooser(send, "Sureyi paylaş"))
     }
 
+    override fun onPause() {
+        stopAudio()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        stopAudio()
         executor.shutdown()
         super.onDestroy()
     }
