@@ -19,3 +19,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Source: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
 - License: CC0 1.0 Universal Public Domain Dedication
 - Published SHA-1: a1fa4fd942401922c5c3301816384aae86956522
+
+## Mosque launcher pictogram
+- Artwork: [Masjid.svg](https://commons.wikimedia.org/wiki/File:Masjid.svg)
+- Author: Aqua-ac
+- License: CC0 1.0 Universal Public Domain Dedication
+- Use: The launcher mosque pictogram is a simplified, recolored adaptation of the public-domain mosque symbol.
