@@ -21,13 +21,25 @@ object AlarmScheduler {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
         cancelPrevious(context, manager, prefs)
-        if (!prefs.getBoolean("enabled", true)) return
+        if (!prefs.getBoolean("enabled", true)) {
+            PrayerNotifications.cancelDailySchedule(context)
+            return
+        }
 
-        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull() ?: return
-        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull() ?: return
+        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull() ?: run {
+            PrayerNotifications.cancelDailySchedule(context)
+            return
+        }
+        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull() ?: run {
+            PrayerNotifications.cancelDailySchedule(context)
+            return
+        }
         if (!latitude.isFinite() || latitude !in -90.0..90.0 ||
             !longitude.isFinite() || longitude !in -180.0..180.0
-        ) return
+        ) {
+            PrayerNotifications.cancelDailySchedule(context)
+            return
+        }
 
         val method = prefs.getString("method", "MWL") ?: "MWL"
         val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
@@ -46,6 +58,7 @@ object AlarmScheduler {
             val dailyTimes = runCatching {
                 PrayerCalculator.times(latitude, longitude, day, method, madhab)
             }.getOrNull() ?: continue
+            if (dayOffset == 0) PrayerNotifications.showDailySchedule(context, dailyTimes)
 
             dailyTimes.forEachIndexed { index, item ->
                 val (key, prayerTime) = item
