@@ -169,7 +169,7 @@ class MainActivity : Activity() {
         )
         content.addView(actionButtons, margins(-1, -2, bottom = dp(8)))
         content.addView(
-            secondaryButton(getString(R.string.stop_adhan)) { stopAdhan() },
+            stopButton(getString(R.string.stop_adhan)) { stopAdhan() },
             margins(-1, dp(46), bottom = dp(18))
         )
 
@@ -637,6 +637,15 @@ class MainActivity : Activity() {
         isAllCaps = false
         setTextColor(COLOR_PRIMARY)
         backgroundTintList = ColorStateList.valueOf(COLOR_ACCENT)
+        setOnClickListener { action() }
+    }
+
+    private fun stopButton(title: String, action: () -> Unit) = Button(this).apply {
+        text = title
+        textSize = 14f
+        isAllCaps = false
+        setTextColor(0xFF963F46.toInt())
+        backgroundTintList = ColorStateList.valueOf(0xFFF6E2DF.toInt())
         setOnClickListener { action() }
     }
 
