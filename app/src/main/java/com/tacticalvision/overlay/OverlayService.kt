@@ -154,8 +154,13 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 if (initResult.isSuccess) {
                     gemmaAnalyzing = true
                     val image = latestFrameFile
-                    val prompt = "Ekteki güncel PUBG ekran görüntüsünü analiz et. Yalnızca görüntüde açıkça seçilebilen " +
-                        "bilgileri söyle; görünmeyen oyuncu veya nesne konumu tahmin etme. Soruyu yanıtla: $question\n\n" +
+                    val visualInstruction = if (image != null && image.exists()) {
+                        "Ekteki güncel PUBG ekran görüntüsünü analiz et. Yalnızca görüntüde açıkça seçilebilen bilgileri söyle. "
+                    } else {
+                        "Bu istekte ekran görüntüsü mevcut değil. Görseli gördüğünü iddia etme; yalnızca ölçümleri kullan. "
+                    }
+                    val prompt = visualInstruction +
+                        "Görünmeyen oyuncu veya nesne konumu tahmin etme. Soruyu yanıtla: $question\n\n" +
                         "Canlı ölçümler:\n" + buildLiveContext()
                     local.send(prompt, image) { result ->
                         gemmaAnalyzing = false
