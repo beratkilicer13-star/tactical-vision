@@ -10,6 +10,8 @@ import java.util.Calendar
 import java.util.Date
 
 object PrayerCalculator {
+    val prayerKeys = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+
     fun parameters(methodCode: String, madhabCode: String) = when (methodCode) {
         "TURKEY_APPROX" -> CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters.apply {
             // Angle-only approximation; this is not an official Diyanet timetable.
