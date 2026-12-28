@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -47,7 +47,7 @@ jobs:
       - name: Verify APK and calculate checksum
         run: |
           test -s app/build/outputs/apk/debug/app-debug.apk
-          sha256sum app/build/outputs/apk/debug/app-debug.apk | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          (cd app/build/outputs/apk/debug && sha256sum app-debug.apk > app-debug.apk.sha256)
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v7
@@ -55,6 +55,20 @@ jobs:
           name: namaz-asistani-debug-apk
           path: |
             apps/namaz-asistani/app/build/outputs/apk/debug/app-debug.apk
-            apps/namaz-asistani/app/build/outputs/apk/debug/SHA256SUMS.txt
+            apps/namaz-asistani/app/build/outputs/apk/debug/app-debug.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish public beta release
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-beta]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0-beta.1 \
+            app/build/outputs/apk/debug/app-debug.apk \
+            app/build/outputs/apk/debug/app-debug.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Namaz Asistanı v1.0.0 Beta 1" \
+            --notes-file RELEASE_NOTES.md \
+            --target "$GITHUB_SHA" \
+            --prerelease
