@@ -36,26 +36,26 @@ class DailyReminderActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(22), dp(24), dp(22), dp(24))
-            setBackgroundColor(0xFFF5F1E8.toInt())
+            setBackgroundColor(0xFF101613.toInt())
         }
         column.addView(TextView(this).apply {
             text = "Günün güzel sözü"
             textSize = 24f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
         })
         column.addView(TextView(this).apply {
             text = "“${item.text}”"
             textSize = 25f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(30), dp(8), dp(22))
         })
         column.addView(TextView(this).apply {
             text = item.note + "\nBu cümle hadis veya ayet değildir; uygulama içi bir hatırlatmadır."
             textSize = 13f
-            setTextColor(0xFF687A7D.toInt())
+            setTextColor(0xFF9AA89F.toInt())
             gravity = Gravity.CENTER
         })
         column.addView(Button(this).apply {
