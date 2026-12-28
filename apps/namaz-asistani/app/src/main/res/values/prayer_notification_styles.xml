@@ -26,27 +26,27 @@
     <style name="PrayerNotificationArabic">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">#FF18313B</item>
+        <item name="android:textColor">#FFE7EDE8</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="PrayerNotificationTurkish">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">#FF687A7D</item>
+        <item name="android:textColor">#FF9AA89F</item>
         <item name="android:textSize">10sp</item>
     </style>
     <style name="PrayerNotificationTime">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">#FF18313B</item>
+        <item name="android:textColor">#FFE7EDE8</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="PrayerNotificationCountdown">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">#FF285B5C</item>
+        <item name="android:textColor">#FF83A98F</item>
         <item name="android:textSize">10sp</item>
         <item name="android:gravity">end</item>
     </style>
