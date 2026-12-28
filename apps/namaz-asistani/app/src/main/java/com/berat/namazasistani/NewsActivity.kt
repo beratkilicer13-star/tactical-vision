@@ -37,18 +37,18 @@ class NewsActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(24))
-            setBackgroundColor(0xFFF5F1E8.toInt())
+            setBackgroundColor(0xFF101613.toInt())
         }
         column.addView(TextView(this).apply {
             text = "İslami Gündem"
             textSize = 25f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         status = TextView(this).apply {
             text = "Diyanet Haber akışı yükleniyor…"
             textSize = 13f
-            setTextColor(0xFF687A7D.toInt())
+            setTextColor(0xFF9AA89F.toInt())
             setPadding(0, dp(6), 0, dp(10))
         }
         column.addView(status)
@@ -100,7 +100,7 @@ class NewsActivity : Activity() {
                 if (items.isEmpty()) {
                     list.addView(TextView(this).apply {
                         text = "Bu akışta şu anda gösterilecek haber bulunamadı."
-                        setTextColor(0xFF687A7D.toInt())
+                        setTextColor(0xFF9AA89F.toInt())
                     })
                 } else {
                     items.take(40).forEach { addNewsCard(it) }
@@ -177,25 +177,25 @@ class NewsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFFCF5.toInt())
+                setColor(0xFF1B241F.toInt())
                 cornerRadius = dp(14).toFloat()
             }
         }
         card.addView(TextView(this).apply {
             text = item.title
             textSize = 17f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         if (item.published.isNotBlank()) card.addView(TextView(this).apply {
             text = item.published
             textSize = 11f
-            setTextColor(0xFF687A7D.toInt())
+            setTextColor(0xFF9AA89F.toInt())
         })
         card.addView(TextView(this).apply {
             text = "Kaynak: Diyanet Haber"
             textSize = 12f
-            setTextColor(0xFF687A7D.toInt())
+            setTextColor(0xFF9AA89F.toInt())
             setPadding(0, dp(6), 0, dp(6))
         })
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
