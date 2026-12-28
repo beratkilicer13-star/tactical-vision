@@ -68,6 +68,9 @@ class WorshipHubActivity : Activity() {
         column.addView(actionButton("Hadisler ve güzel sözler") {
             startActivity(android.content.Intent(this, HadithActivity::class.java))
         }, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(10) })
+        column.addView(actionButton("İslami gündem ve Diyanet haberleri") {
+            startActivity(android.content.Intent(this, NewsActivity::class.java))
+        }, LinearLayout.LayoutParams(-1, dp(58)).apply { topMargin = dp(10) })
         column.addView(label(
             "Kur’an metni ve meal indirildikten sonra çevrimdışı okunabilir. Sesli tilavet internet bağlantısı gerektirir.",
             13f, MUTED
