@@ -143,11 +143,11 @@ class MainActivity : Activity() {
 
         val hero = card(COLOR_CARD_HERO, dp(20))
         hero.addView(label(getString(R.string.next_prayer), 11f, COLOR_ACCENT, true), wrap())
-        nextPrayerName = label(getString(R.string.no_upcoming), 25f, 0xFFFFFCF5.toInt(), true)
+        nextPrayerName = label(getString(R.string.no_upcoming), 25f, 0xFFE7EDE8.toInt(), true)
         hero.addView(nextPrayerName, margins(-1, -2, top = dp(10)))
         nextPrayerTime = label("--:--", 37f, COLOR_ACCENT, true)
         hero.addView(nextPrayerTime, margins(-1, -2, top = dp(2)))
-        countdown = label("", 14f, 0xFFD8E1DF.toInt())
+        countdown = label("", 14f, 0xFF9AA89F.toInt())
         hero.addView(countdown, margins(-1, -2, top = dp(6)))
         content.addView(hero, margins(-1, -2, bottom = dp(18)))
 
@@ -692,8 +692,8 @@ class MainActivity : Activity() {
         text = title
         textSize = 14f
         isAllCaps = false
-        setTextColor(0xFF963F46.toInt())
-        backgroundTintList = ColorStateList.valueOf(0xFFF6E2DF.toInt())
+        setTextColor(0xFFE7EDE8.toInt())
+        backgroundTintList = ColorStateList.valueOf(0xFF25332B.toInt())
         setOnClickListener { action() }
     }
 
@@ -736,18 +736,18 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_PERMISSIONS = 100
-        private const val COLOR_BACKGROUND = 0xFFF5F1E8.toInt()
-        private const val COLOR_CARD = 0xFFFFFCF5.toInt()
-        private const val COLOR_CARD_ALT = 0xFFE6EDEB.toInt()
-        private const val COLOR_CARD_HERO = 0xFF173B4A.toInt()
-        private const val COLOR_ACCENT = 0xFFE5B85C.toInt()
-        private const val COLOR_GOLD = 0xFFE5B85C.toInt()
-        private const val COLOR_PRIMARY = 0xFF18313B.toInt()
-        private const val COLOR_MUTED = 0xFF687A7D.toInt()
-        private const val COLOR_DIVIDER = 0xFFE1DED4.toInt()
-        private const val COLOR_WARNING = 0xFF9A5A24.toInt()
-        private const val COLOR_WARNING_BG = 0xFFFFEBD3.toInt()
-        private const val COLOR_SUCCESS = 0xFF287B68.toInt()
-        private const val COLOR_SUCCESS_BG = 0xFFDCEFE7.toInt()
+        private const val COLOR_BACKGROUND = 0xFF101613.toInt()
+        private const val COLOR_CARD = 0xFFE7EDE8.toInt()
+        private const val COLOR_CARD_ALT = 0xFF25332B.toInt()
+        private const val COLOR_CARD_HERO = 0xFF1C3026.toInt()
+        private const val COLOR_ACCENT = 0xFF83A98F.toInt()
+        private const val COLOR_GOLD = 0xFF83A98F.toInt()
+        private const val COLOR_PRIMARY = 0xFFE7EDE8.toInt()
+        private const val COLOR_MUTED = 0xFF9AA89F.toInt()
+        private const val COLOR_DIVIDER = 0xFF334239.toInt()
+        private const val COLOR_WARNING = 0xFFB89B69.toInt()
+        private const val COLOR_WARNING_BG = 0xFF302B20.toInt()
+        private const val COLOR_SUCCESS = 0xFF83A98F.toInt()
+        private const val COLOR_SUCCESS_BG = 0xFF263A30.toInt()
     }
 }
