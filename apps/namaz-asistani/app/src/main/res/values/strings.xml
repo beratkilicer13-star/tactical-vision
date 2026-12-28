@@ -20,6 +20,7 @@
     <string name="manual_location">Enter coordinates</string>
     <string name="test_voice">Test voice</string>
     <string name="test_adhan">Play adhan</string>
+    <string name="stop_adhan">Stop adhan</string>
     <string name="permissions">Alarm and notification access</string>
     <string name="battery_help">Battery settings</string>
     <string name="prayer_alerts_title">PRAYER REMINDERS</string>
