@@ -1,30 +1,16 @@
-# Namaz Asistanı — Beta 1
+# Namaz Asistanı v1.0.0 Beta 2
 
-Bu, herkese açık ilk test sürümüdür.
+## New
+- Prayer-time alarms now play a complete 2 min 34 sec adhan recording offline.
+- Added an **Ezanı dinle / Play adhan** preview action.
+- Pre-prayer reminders continue to use device text-to-speech.
+- The recording is CC0 1.0 and is downloaded during build with a SHA-1 integrity check.
 
-## Özellikler
-- Fajr, Öğle, İkindi, Akşam ve Yatsı vakitlerini cihaz üzerinde hesaplar.
-- Konum izni veya elle girilen koordinatları kullanır.
-- Birden fazla hesaplama yöntemi ve Hanefi/Şafii ikindi seçeneği sunar.
-- Her vakit için ayrı hatırlatma, sesli Türkçe duyuru ve 5/10/15 dakika öncesi uyarı içerir.
-- Telefon yeniden başladığında ve saat dilimi değiştiğinde alarmları yeniler.
-- Hesap, reklam, analiz SDK'sı veya uygulama sunucusu kullanmaz.
+## Audio attribution
+Beautiful_adhan.ogg — Adam-synagda, CC0 1.0 Universal Public Domain Dedication.
+Source: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
 
-## Kurulum
-1. APK dosyasını Android telefonuna indir ve aç.
-2. Android'in bu kaynaktan yükleme iznini istediği durumda izin ver.
-3. Konum izni ver veya koordinatları elle gir.
-4. Bildirim ve **Alarmlar ve hatırlatıcılar** izinlerini etkinleştir.
-5. Xiaomi/Redmi cihazlarda pil ayarlarından uygulamayı kısıtlamasız yap ve varsa otomatik başlatmayı aç.
-6. **Sesi dene** ile TTS sesini kontrol et.
-
-## Beta ve imza uyarısı
-Bu APK test amaçlı Android debug imzasıyla oluşturulmuştur; Google Play üretim sürümü değildir. Debug imzası kalıcı dağıtım anahtarı değildir. Gelecekte farklı imzayla yayımlanan bir sürümü yüklerken Android güncellemeye izin vermezse önce mevcut beta uygulamasını kaldırıp yeni sürümü kurman gerekebilir. Bu, uygulama verilerini silebilir.
-
-Google Play yayını için geliştirici hesabı, kalıcı ve güvenli üretim imzası, imzalı Android App Bundle ve mağaza incelemesi gerekir.
-
-## Vakit doğruluğu
-Vakitler seçilen hesaplama yöntemine göre farklılık gösterebilir. Türkiye seçeneği açı değerlerine dayalı yaklaşık hesaptır; Diyanet'in resmî vakit servisi değildir. Önemli vakitleri yerel caminin veya resmî takviminle karşılaştır.
-
-## Gizlilik
-Konum ve tercihler cihazın özel uygulama alanında saklanır. Uygulama Android Internet iznini istemez ve konum verisini bir sunucuya göndermez. Ayrıntılar: [Gizlilik Politikası](PRIVACY.md).
+## Important
+- This is a debug-signed beta APK, not a Google Play production build.
+- Exact-alarm permission and Android battery restrictions can affect delivery timing.
+- Device-level testing is still required.
