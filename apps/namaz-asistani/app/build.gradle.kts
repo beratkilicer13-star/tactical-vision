@@ -14,7 +14,7 @@ val downloadAdhan by tasks.registering {
         val target = audioFile.asFile
         target.parentFile.mkdirs()
         if (!target.exists()) {
-            URL("https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg")
+            URL("https://raw.githubusercontent.com/mPhpMaster/prayer-times-reminder-chrome-ext/48822004e02b5735271cfab937eed8b0e2fd9809/core/assets/audio/adhan.ogg")
                 .openConnection().apply {
                     setRequestProperty("User-Agent", "NamazAsistani/1.0 (https://github.com/beratkilicer13-star/tactical-vision)")
                     connectTimeout = 20_000
@@ -23,11 +23,13 @@ val downloadAdhan by tasks.registering {
                     target.outputStream().use { output -> input.copyTo(output) }
                 }
         }
-        val digest = MessageDigest.getInstance("SHA-1")
-            .digest(target.readBytes())
-            .joinToString("") { "%02x".format(it) }
-        check(digest == "a1fa4fd942401922c5c3301816384aae86956522") {
-            "Adhan audio checksum mismatch; refusing to package an unverified recording."
+        val bytes = target.readBytes()
+        val gitBlobDigest = MessageDigest.getInstance("SHA-1").apply {
+            update("blob ${bytes.size}\\u0000".toByteArray())
+            update(bytes)
+        }.digest().joinToString("") { "%02x".format(it) }
+        check(bytes.size == 1_229_032 && gitBlobDigest == "34bf52033bbff5d197e438f3d15026467391b422") {
+            "Adhan audio integrity check failed; refusing to package an unverified recording."
         }
     }
 }
