@@ -133,11 +133,11 @@ class MainActivity : Activity() {
 
         val hero = card(COLOR_CARD_HERO, dp(20))
         hero.addView(label(getString(R.string.next_prayer), 11f, COLOR_ACCENT, true), wrap())
-        nextPrayerName = label(getString(R.string.no_upcoming), 25f, COLOR_PRIMARY, true)
+        nextPrayerName = label(getString(R.string.no_upcoming), 25f, 0xFFFFFCF5.toInt(), true)
         hero.addView(nextPrayerName, margins(-1, -2, top = dp(10)))
         nextPrayerTime = label("--:--", 37f, COLOR_ACCENT, true)
         hero.addView(nextPrayerTime, margins(-1, -2, top = dp(2)))
-        countdown = label("", 14f, COLOR_MUTED)
+        countdown = label("", 14f, 0xFFD8E1DF.toInt())
         hero.addView(countdown, margins(-1, -2, top = dp(6)))
         content.addView(hero, margins(-1, -2, bottom = dp(18)))
 
@@ -635,7 +635,7 @@ class MainActivity : Activity() {
         text = title
         textSize = 13f
         isAllCaps = false
-        setTextColor(COLOR_BACKGROUND)
+        setTextColor(COLOR_PRIMARY)
         backgroundTintList = ColorStateList.valueOf(COLOR_ACCENT)
         setOnClickListener { action() }
     }
