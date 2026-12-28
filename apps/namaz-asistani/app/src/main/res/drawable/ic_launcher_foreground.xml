@@ -1,1 +1,6 @@
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/namaz_icon_foreground" android:gravity="center" />
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/namaz_icon_foreground"
+    android:insetLeft="20dp"
+    android:insetTop="20dp"
+    android:insetRight="20dp"
+    android:insetBottom="20dp" />
