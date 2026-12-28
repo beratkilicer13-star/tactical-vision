@@ -57,6 +57,46 @@ object PrayerNotifications {
             .build()
     }
 
+
+    fun showPreparationReminder(context: Context, prayerKey: String, minutes: Int) {
+        createChannels(context)
+        val prayer = prayerName(context, prayerKey)
+        val notificationId = 7200 + (prayerKey.hashCode() and 0x7fff)
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            Intent(context, WorshipHubActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val tasbihIntent = PendingIntent.getActivity(
+            context,
+            notificationId + 1,
+            Intent(context, TasbihActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val quranIntent = PendingIntent.getActivity(
+            context,
+            notificationId + 2,
+            Intent(context, QuranReaderActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.preparation_title))
+            .setContentText(context.getString(R.string.preparation_message, prayer, minutes))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                context.getString(R.string.preparation_message, prayer, minutes)
+            ))
+            .setContentIntent(contentIntent)
+            .addAction(R.drawable.ic_notification, context.getString(R.string.action_tasbih), tasbihIntent)
+            .addAction(R.drawable.ic_notification, context.getString(R.string.action_quran), quranIntent)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(notificationId, notification)
+    }
+
     fun showFallback(context: Context, prayerKey: String, isReminder: Boolean, minutes: Int) {
         val prayerName = prayerName(context, prayerKey)
         val message = if (isReminder) {
