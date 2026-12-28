@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  # Release publishing is gated by the [publish-beta] commit marker.
   contents: write
 
 jobs:
