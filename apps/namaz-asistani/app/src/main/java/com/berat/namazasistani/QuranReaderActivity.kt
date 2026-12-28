@@ -133,7 +133,7 @@ class QuranReaderActivity : Activity() {
         actions.addView(favoriteButton, LinearLayout.LayoutParams(0, dp(46), 1f))
         column.addView(actions)
         val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val searchInput = EditText(this).apply { hint = "Sure ara: Kehf, Yasin veya 18"; singleLine = true; textSize = 14f }
+        val searchInput = EditText(this).apply { hint = "Sure ara: Kehf, Yasin veya 18"; setSingleLine(true); textSize = 14f }
         searchRow.addView(searchInput, LinearLayout.LayoutParams(0, dp(52), 1f))
         searchRow.addView(Button(this).apply { text = "Ara"; isAllCaps = false; setOnClickListener { searchQuran(searchInput.text.toString()) } }, LinearLayout.LayoutParams(dp(76), dp(52)))
         column.addView(searchRow)
