@@ -737,7 +737,7 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_PERMISSIONS = 100
         private const val COLOR_BACKGROUND = 0xFF101613.toInt()
-        private const val COLOR_CARD = 0xFFE7EDE8.toInt()
+        private const val COLOR_CARD = 0xFF1B241F.toInt()
         private const val COLOR_CARD_ALT = 0xFF25332B.toInt()
         private const val COLOR_CARD_HERO = 0xFF1C3026.toInt()
         private const val COLOR_ACCENT = 0xFF83A98F.toInt()
