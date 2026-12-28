@@ -25,3 +25,22 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - Author: Aqua-ac
 - License: CC0 1.0 Universal Public Domain Dedication
 - Use: The launcher mosque pictogram is a simplified, recolored adaptation of the public-domain mosque symbol.
+
+## Qur’an Arabic text
+- Provider: [AlQuran Cloud API](https://alquran.cloud/api), Uthmani text edition (`quran-uthmani`).
+- Underlying text source attribution: Tanzil Project, https://tanzil.net
+- License: Creative Commons Attribution 3.0 (CC BY 3.0).
+- Tanzil requires verbatim reproduction, source attribution, and a link to Tanzil. Its copyright/license notice must accompany copies of the text. See https://tanzil.net/docs/Text_License.
+- The app displays the text as supplied and does not edit verse wording.
+
+Required Tanzil notice:
+> Tanzil Quran Text  
+> Copyright (C) 2007-2021 Tanzil Project  
+> License: Creative Commons Attribution 3.0  
+> This copy of the Quran text is carefully produced, highly verified and continuously monitored by a group of specialists in Tanzil Project.
+
+## Turkish translation and recitation
+- Turkish Diyanet translation is requested from AlQuran Cloud using edition identifier `tr.diyanet`.
+- AlQuran Cloud API documentation: https://alquran.cloud/api
+- Recitation is streamed from the AlQuran Cloud CDN, edition `ar.alafasy`: https://alquran.cloud/cdn
+- No separate commercial redistribution permission for the Diyanet translation has been verified. Obtain permission/official approval before a monetized public release.
