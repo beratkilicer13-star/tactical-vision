@@ -5,6 +5,8 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -17,6 +19,8 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
     private var ready = false
     private var currentText = ""
     private var latestStartId = 0
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingAdhanStart: Runnable? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -25,6 +29,8 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            pendingAdhanStart?.let(mainHandler::removeCallbacks)
+            pendingAdhanStart = null
             releaseAdhanPlayer()
             tts?.stop()
             stopSelfResult(startId)
@@ -61,7 +67,13 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
         }
 
         if (shouldPlayAdhan) {
-            playAdhan(startId)
+            pendingAdhanStart?.let(mainHandler::removeCallbacks)
+            PrayerNotifications.vibrateForAdhan(this)
+            pendingAdhanStart = Runnable {
+                pendingAdhanStart = null
+                playAdhan(startId)
+            }
+            mainHandler.postDelayed(pendingAdhanStart!!, 1800L)
         } else {
             tts = TextToSpeech(this, this)
         }
@@ -211,6 +223,8 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
 
     @Suppress("DEPRECATION")
     override fun onDestroy() {
+        pendingAdhanStart?.let(mainHandler::removeCallbacks)
+        pendingAdhanStart = null
         releaseAdhanPlayer()
         tts?.stop()
         tts?.shutdown()
