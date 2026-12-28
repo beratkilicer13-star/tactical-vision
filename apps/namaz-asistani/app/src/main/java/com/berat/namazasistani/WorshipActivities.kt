@@ -86,7 +86,12 @@ class TasbihActivity : Activity() {
         "اللّٰهُ أَكْبَرُ  •  Allahuekber",
         "لَا إِلٰهَ إِلَّا اللّٰهُ  •  Lâ ilâhe illallah",
         "أَسْتَغْفِرُ اللّٰهَ  •  Estağfirullah",
-        "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ  •  Lâ havle..."
+        "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ  •  Lâ havle...",
+        "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ  •  Allahümme salli alâ Muhammed",
+        "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ  •  Sübhânallahi ve bihamdih",
+        "سُبْحَانَ اللَّهِ الْعَظِيمِ  •  Sübhânallahil azîm",
+        "رَبِّ اغْفِرْ لِي  •  Rabbiğfir lî",
+        "حَسْبِيَ اللَّهُ وَنِعْمَ الْوَكِيلُ  •  Hasbiyallahu ve ni’mel vekîl"
     )
     private lateinit var countView: TextView
     private lateinit var goalView: TextView
@@ -114,8 +119,10 @@ class TasbihActivity : Activity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(actionButton("33 hedef") { setGoal(33) }, LinearLayout.LayoutParams(0, dp(52), 1f))
         row.addView(actionButton("100 hedef") { setGoal(100) }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        row.addView(actionButton("Sıfırla") { reset() }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        row.addView(actionButton("Özel hedef") { chooseCustomGoal() }, LinearLayout.LayoutParams(0, dp(52), 1f))
         column.addView(row, LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(12) })
+        column.addView(actionButton("Sayacı sıfırla") { reset() }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(5) })
+        column.addView(actionButton("Namaz sonrası tesbihat rehberi") { showTasbihatGuide() }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(10) })
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
@@ -137,6 +144,38 @@ class TasbihActivity : Activity() {
         prefs.edit().putInt("goal", goal).apply()
         update()
     }
+    private fun chooseCustomGoal() {
+        val picker = android.widget.NumberPicker(this).apply {
+            minValue = 1
+            maxValue = 1000
+            value = goal.coerceIn(1, 1000)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Zikir hedefi belirle")
+            .setView(picker)
+            .setNegativeButton("Vazgeç", null)
+            .setPositiveButton("Kaydet") { _, _ -> setGoal(picker.value) }
+            .show()
+    }
+
+    private fun showTasbihatGuide() {
+        val guide = """
+            Namazlardan sonra yaygın olarak okunan tesbihat:
+            
+            1. 33 defa Sübhânallah
+            2. 33 defa Elhamdülillah
+            3. 33 defa Allahu Ekber
+            
+            Ardından tehlil zikri ve dua okunabilir.
+            Uygulamadaki sayaç bir takip aracıdır; zikirlerin kabulü veya sevabı hakkında hüküm vermez.
+        """.trimIndent()
+        AlertDialog.Builder(this)
+            .setTitle("Tesbihat rehberi")
+            .setMessage(guide)
+            .setPositiveButton("Anladım", null)
+            .show()
+    }
+
     private fun reset() {
         AlertDialog.Builder(this)
             .setMessage("Zikir sayacı sıfırlansın mı?")
@@ -282,6 +321,14 @@ class NamesActivity : Activity() {
             })
             card.addView(label(item.latin, 15f, GOLD, true))
             card.addView(label(item.meaning, 14f, INK))
+            card.addView(actionButton("Bu ismi paylaş") {
+                val shareText = "${item.arabic}\\n${item.latin}\\nAnlamı: ${item.meaning}\\nKaynak: Diyanet İşleri Başkanlığı"
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                }
+                startActivity(android.content.Intent.createChooser(send, "Allah’ın ismini paylaş"))
+            })
             column.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         }
         column.addView(label("Kaynak: Diyanet İşleri Başkanlığı, Din İşleri Yüksek Kurulu, Fatwas of High Board of Religious Affairs (2022), s. 55–57.", 11f, MUTED))
