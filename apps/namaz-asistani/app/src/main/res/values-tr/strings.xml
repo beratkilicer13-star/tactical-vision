@@ -15,6 +15,8 @@
     <string name="reminder_before">Namazdan önce hatırlat</string>
     <string name="reminder_none">Kapalı</string>
     <string name="reminder_minutes">%1$d dakika önce</string>
+    <string name="reminder_prepare_title">Namaza hazırlık</string>
+    <string name="reminder_prepare_message">%1$s namazına %2$d dakika kaldı. Hazırlanmak için zamanın var.</string>
     <string name="voice_enabled">Sesli hatırlatmalar açık</string>
     <string name="use_location">Konumumu kullan</string>
     <string name="manual_location">Koordinat gir</string>
