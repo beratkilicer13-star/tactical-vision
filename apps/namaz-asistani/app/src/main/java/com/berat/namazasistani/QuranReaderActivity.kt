@@ -38,6 +38,9 @@ class QuranReaderActivity : Activity() {
     private lateinit var reciterButton: Button
     private var player: MediaPlayer? = null
     private var audioLoading = false
+    private var backgroundPlaybackRequested = false
+    private lateinit var readerScroll: ScrollView
+    private var pendingVerse = 0
     private var audioUrls: List<String> = emptyList()
     private var audioIndex = 0
     private var playbackGeneration = 0
@@ -367,6 +370,11 @@ class QuranReaderActivity : Activity() {
 
     private fun playSurah() {
         if (audioLoading) return
+        if (backgroundPlaybackRequested) {
+            startService(Intent(this, QuranAudioService::class.java).setAction(QuranAudioService.ACTION_TOGGLE))
+            status.text = "Arka plan tilavetini bildirimden kontrol edebilirsin."
+            return
+        }
         val existing = player
         if (existing != null) {
             runCatching {
@@ -436,67 +444,29 @@ class QuranReaderActivity : Activity() {
     }
 
     private fun startAudioTrack(generation: Int, edition: String, surah: Int) {
-        if (generation != playbackGeneration || audioIndex !in audioUrls.indices) return
-        val media = MediaPlayer()
-        player = media
-        val verse = audioIndex + 1
-        runCatching {
-            media.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            media.setDataSource(this, Uri.parse(audioUrls[audioIndex]), mapOf("User-Agent" to "NamazAsistaniAndroid/1.0"))
-            media.setOnPreparedListener {
-                if (generation != playbackGeneration || surah != currentSurah) {
-                    releaseAudio()
-                    return@setOnPreparedListener
-                }
-                it.start()
-                audioButton.isEnabled = true
-                audioButton.text = "Duraklat"
-                status.text = "${reciterName(edition)} • ${surahNames[surah - 1]} • Ayet $verse / ${audioUrls.size}"
-            }
-            media.setOnCompletionListener {
-                if (generation != playbackGeneration) return@setOnCompletionListener
-                player = null
-                runCatching { it.release() }
-                audioIndex++
-                if (audioIndex < audioUrls.size) {
-                    startAudioTrack(generation, edition, surah)
-                } else {
-                    audioUrls = emptyList()
-                    audioIndex = 0
-                    audioButton.isEnabled = true
-                    audioButton.text = "Dinle"
-                    status.text = "${surahNames[surah - 1]} tilaveti tamamlandı."
-                }
-            }
-            media.setOnErrorListener { _, what, extra ->
-                if (generation == playbackGeneration) {
-                    releaseAudio()
-                    audioUrls = emptyList()
-                    audioIndex = 0
-                    audioButton.isEnabled = true
-                    audioButton.text = "Tekrar dene"
-                    status.text = "Ses oynatılamadı (kod $what/$extra). Tekrar dene veya başka kâri seç."
-                }
-                true
-            }
-            media.prepareAsync()
-        }.onFailure { error ->
-            releaseAudio()
-            audioUrls = emptyList()
-            audioIndex = 0
+        if (generation != playbackGeneration || audioUrls.isEmpty()) return
+        try {
+            val intent = Intent(this, QuranAudioService::class.java)
+                .setAction(QuranAudioService.ACTION_PLAY)
+                .putStringArrayListExtra(QuranAudioService.EXTRA_URLS, ArrayList(audioUrls))
+                .putExtra(QuranAudioService.EXTRA_RECITER, reciterName(edition))
+                .putExtra(QuranAudioService.EXTRA_SURAH, surahNames[surah - 1])
+            startForegroundService(intent)
+            backgroundPlaybackRequested = true
+            audioButton.isEnabled = true
+            audioButton.text = "Duraklat / Devam"
+            status.text = "Arka planda çalıyor: ${reciterName(edition)} • ${surahNames[surah - 1]}. Bildirimden duraklatabilirsin."
+        } catch (error: Exception) {
+            backgroundPlaybackRequested = false
             audioButton.isEnabled = true
             audioButton.text = "Tekrar dene"
-            status.text = "Oynatıcı başlatılamadı: ${error.message ?: "bilinmeyen hata"}"
+            status.text = "Arka plan oynatımı başlatılamadı: ${error.message}"
         }
     }
-
     private fun stopAudio() {
         playbackGeneration++
+        backgroundPlaybackRequested = false
+        runCatching { startService(Intent(this, QuranAudioService::class.java).setAction(QuranAudioService.ACTION_STOP)) }
         audioLoading = false
         audioUrls = emptyList()
         audioIndex = 0
@@ -557,12 +527,10 @@ class QuranReaderActivity : Activity() {
     }
 
     override fun onPause() {
-        stopAudio()
         super.onPause()
     }
 
     override fun onDestroy() {
-        stopAudio()
         executor.shutdown()
         super.onDestroy()
     }
