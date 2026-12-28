@@ -7,14 +7,14 @@
     android:paddingEnd="8dp"
     android:paddingTop="6dp"
     android:paddingBottom="6dp"
-    android:background="#FFF5F1E8">
+    android:background="#FF101613">
 
     <TextView
         android:id="@+id/schedule_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Günlük namaz vakitleri"
-        android:textColor="#FF18313B"
+        android:textColor="#FFE7EDE8"
         android:textSize="14sp"
         android:textStyle="bold"
         android:paddingStart="4dp" />
@@ -24,7 +24,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Canlı geri sayım"
-        android:textColor="#FF687A7D"
+        android:textColor="#FF9AA89F"
         android:textSize="10sp"
         android:paddingStart="4dp"
         android:paddingBottom="4dp" />
