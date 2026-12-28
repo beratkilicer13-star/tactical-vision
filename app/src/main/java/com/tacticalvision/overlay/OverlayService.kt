@@ -47,6 +47,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     private val motionAnalyzer = ScreenMotionAnalyzer()
     private val gameTextAnalyzer = GameTextAnalyzer()
     private var aiChatClient: AiChatClient? = null
+    private var gemmaLocalEngine: GemmaLocalEngine? = null
     private var textToSpeech: TextToSpeech? = null
     private var voiceInput: VoiceInputController? = null
     @Volatile private var speechReady = false
@@ -73,6 +74,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         super.onCreate()
         textToSpeech = TextToSpeech(applicationContext, this)
         aiChatClient = AiChatClient(applicationContext)
+        gemmaLocalEngine = GemmaLocalEngine(applicationContext)
     }
 
     override fun onInit(status: Int) {
@@ -125,18 +127,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 applicationContext,
                 onText = { text ->
                     if (!voiceEnabled || shuttingDown) return@VoiceInputController
-                    voiceLabel?.text = "AI…"
-                    aiChatClient?.send(text, buildLiveContext()) { result ->
-                        if (!voiceEnabled || shuttingDown) return@send
-                        val answer = result.getOrElse { error ->
-                            buildCoachReply(text) + " NEXORA bağlantısı başarısız: ${error.message ?: "ağ hatası"}."
-                        }
-                        voiceLabel?.text = "YANIT"
-                        speak(answer)
-                    } ?: run {
-                        voiceLabel?.text = "YANIT"
-                        speak(buildCoachReply(text))
-                    }
+                    answerQuestion(text)
                 },
                 onState = { state ->
                     if (voiceEnabled && !shuttingDown) {
@@ -146,6 +137,44 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             )
         }
         voiceInput?.start()
+    }
+
+    private fun answerQuestion(question: String) {
+        voiceLabel?.text = "AI…"
+        val local = gemmaLocalEngine
+        if (local != null && GemmaLocalEngine.isModelDownloaded(applicationContext)) {
+            local.initialize { initResult ->
+                if (!voiceEnabled || shuttingDown) return@initialize
+                if (initResult.isSuccess) {
+                    local.send(question + "\\n\\nCanlı oyun bağlamı:\\n" + buildLiveContext()) { result ->
+                        if (!voiceEnabled || shuttingDown) return@send
+                        val answer = result.getOrElse {
+                            "Yerel Gemma hatası: ${it.message ?: "bilinmeyen hata"}."
+                        }
+                        voiceLabel?.text = "YANIT"
+                        speak(answer)
+                    }
+                } else {
+                    sendToNexora(question, "Gemma başlatılamadı: ${initResult.exceptionOrNull()?.message}")
+                }
+            }
+        } else {
+            sendToNexora(question, null)
+        }
+    }
+
+    private fun sendToNexora(question: String, reason: String?) {
+        aiChatClient?.send(question, buildLiveContext()) { result ->
+            if (!voiceEnabled || shuttingDown) return@send
+            val answer = result.getOrElse { error ->
+                buildCoachReply(question) + " NEXORA bağlantısı başarısız: ${error.message ?: "ağ hatası"}."
+            }
+            voiceLabel?.text = "YANIT"
+            speak(if (reason == null) answer else "$answer Yerel model kullanılamadı: $reason")
+        } ?: run {
+            voiceLabel?.text = "YANIT"
+            speak(buildCoachReply(question))
+        }
     }
 
     private fun buildLiveContext(): String {
@@ -472,6 +501,8 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         gameTextAnalyzer.close()
         runCatching { aiChatClient?.close() }
         aiChatClient = null
+        runCatching { gemmaLocalEngine?.close() }
+        gemmaLocalEngine = null
         latestGameText = null
         latestMotion = null
         latestScene = null
