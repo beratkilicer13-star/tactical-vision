@@ -80,15 +80,18 @@ class DailyContentActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = 0xFF101613.toInt()
+        window.navigationBarColor = 0xFF101613.toInt()
+        window.decorView.systemUiVisibility = 0
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(26))
-            setBackgroundColor(0xFFF5F1E8.toInt())
+            setBackgroundColor(BG)
         }
         column.addView(TextView(this).apply {
             text = "Günün ayeti, hadisi ve güzel sözü"
             textSize = 23f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(INK)
             setTypeface(typeface, Typeface.BOLD)
         })
         status = label("Güncel içerikler kontrol ediliyor…", 12f, MUTED)
@@ -96,6 +99,8 @@ class DailyContentActivity : Activity() {
         refreshButton = Button(this).apply {
             text = "İçerikleri yenile"
             isAllCaps = false
+            setTextColor(0xFF101613.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF83A98F.toInt())
             setOnClickListener { loadContent(force = true) }
         }
         column.addView(refreshButton, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
@@ -147,6 +152,8 @@ class DailyContentActivity : Activity() {
     private fun action(text: String, click: () -> Unit) = Button(this).apply {
         this.text = text
         isAllCaps = false
+        setTextColor(0xFF101613.toInt())
+        backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF83A98F.toInt())
         setOnClickListener { click() }
     }
 
@@ -262,8 +269,9 @@ class DailyContentActivity : Activity() {
     }
 
     companion object {
-        private const val INK = 0xFF18313B.toInt()
-        private const val MUTED = 0xFF687A7D.toInt()
-        private const val GOLD = 0xFFE5B85C.toInt()
+        private const val BG = 0xFF101613.toInt()
+        private const val INK = 0xFFE7EDE8.toInt()
+        private const val MUTED = 0xFF9AA89F.toInt()
+        private const val GOLD = 0xFF83A98F.toInt()
     }
 }
