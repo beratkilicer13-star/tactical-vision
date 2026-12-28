@@ -253,6 +253,12 @@ class MainActivity : Activity() {
             secondaryButton(getString(R.string.battery_help)) { showBatteryHelp() },
             margins(-1, dp(48), bottom = dp(14))
         )
+        content.addView(
+            secondaryButton(getString(R.string.worship_hub)) {
+                startActivity(Intent(this, WorshipHubActivity::class.java))
+            },
+            margins(-1, dp(52), bottom = dp(14))
+        )
         content.addView(label(getString(R.string.privacy_note), 12f, COLOR_MUTED).apply {
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(10), dp(12), dp(8))
