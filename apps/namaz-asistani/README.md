@@ -10,7 +10,7 @@ Offline-first Android prayer-time and worship companion. Prayer calculation, ala
 - Seven-day rolling schedule; recalculates after reboot, app update, clock/time-zone change, locale change, and exact-alarm permission changes.
 - Turkish and English interface; a bundled, offline 2 min 34 sec adhan recording plays at prayer time. Optional pre-prayer reminders continue to use device text-to-speech.
 - **Play adhan** test action to preview the actual recording.
-- Persistent dhikr counter and a cited 99-name list with short Turkish meanings.\n- Selected Qur’an surah reading in Uthmani Arabic and Turkish Diyanet translation, surah audio streaming, and a 114-surah bulk download for offline text/translation.\n- A small selection of hadith meanings with collection references and direct source links.\n- Prayer times, saved worship tools and downloaded Qur’an text work offline; streaming recitation and first-time content downloads require internet.
+- Persistent dhikr counter and a cited 99-name list with short Turkish meanings.\n- Selected Qur’an surah reading in Uthmani Arabic and Turkish Diyanet translation, surah audio streaming, and a 114-surah bulk download for offline text/translation.\n- A small selection of hadith meanings with collection references and direct source links.\n- Diyanet Haber RSS headlines with date, source links, and a local cache for the last retrieved feed.\n- Prayer times, saved worship tools and downloaded Qur’an text work offline; streaming recitation and first-time content downloads require internet.
 
 ## Build
 Requirements: JDK 17, Android SDK Platform 36, Build Tools 36.0.0, Gradle 8.13.
@@ -59,3 +59,6 @@ Prayer calculations are provided by [Adhan Java](https://github.com/batoulapps/a
 
 ## Religious content
 The 99 names list and short explanations are based on the High Board of Religious Affairs publication *Fatwas of High Board of Religious Affairs* (2022), pp. 55–57. Hadith cards provide paraphrased Turkish meanings, collection references and source links; they are a small selection, not an exhaustive hadith database.
+
+## News source
+The optional news screen reads the public Diyanet Haber RSS feed at https://www.diyanethaber.com.tr/rss. It shows article headlines with links back to Diyanet Haber; the publisher identifies itself as owned by the Presidency of Religious Affairs. News is not bundled with the app and the latest retrieved RSS feed is cached locally.
