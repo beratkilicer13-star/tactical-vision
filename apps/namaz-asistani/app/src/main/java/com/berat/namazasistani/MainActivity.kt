@@ -153,7 +153,7 @@ class MainActivity : Activity() {
 
         val actionButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actionButtons.addView(
-            secondaryButton(getString(R.string.test_voice)) { testVoice() },
+            secondaryButton(getString(R.string.test_adhan)) { testAdhan() },
             LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) }
         )
         actionButtons.addView(
@@ -591,8 +591,8 @@ class MainActivity : Activity() {
         permissionStatus.background = rounded(if (ready) COLOR_SUCCESS_BG else COLOR_WARNING_BG, dp(12))
     }
 
-    private fun testVoice() {
-        val intent = Intent(this, SpeechService::class.java).putExtra("test_voice", true)
+    private fun testAdhan() {
+        val intent = Intent(this, SpeechService::class.java).putExtra("test_adhan", true)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ContextCompat.startForegroundService(this, intent)
