@@ -153,6 +153,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         val isReminder = intent.getBooleanExtra("is_reminder", false)
         val reminderMinutes = intent.getIntExtra("reminder_minutes", 0)
+        if (isReminder) {
+            PrayerNotifications.showPreparationReminder(context, prayerKey, reminderMinutes)
+            AlarmScheduler.scheduleUpcoming(context)
+            return
+        }
         val serviceIntent = Intent(context, SpeechService::class.java).apply {
             putExtra("prayer_key", prayerKey)
             putExtra("is_reminder", isReminder)
