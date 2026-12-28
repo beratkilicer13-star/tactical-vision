@@ -13,6 +13,7 @@ import java.util.Locale
 class SpeechService : Service(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var adhanPlayer: MediaPlayer? = null
+    private var loudnessEnhancer: android.media.audiofx.LoudnessEnhancer? = null
     private var ready = false
     private var currentText = ""
     private var latestStartId = 0
@@ -99,6 +100,12 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
                 )
             }
             player.setVolume(1.0f, 1.0f)
+            runCatching {
+                loudnessEnhancer = android.media.audiofx.LoudnessEnhancer(player.audioSessionId).apply {
+                    setTargetGain(450) // +4.5 dB, with platform clipping protection.
+                    enabled = true
+                }
+            }.onFailure { Log.w(TAG, "Hardware loudness enhancement unavailable", it) }
             player.setOnCompletionListener {
                 releaseAdhanPlayer()
                 stopSelfResult(startId)
@@ -198,6 +205,9 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun releaseAdhanPlayer() {
+        runCatching { loudnessEnhancer?.enabled = false }
+        runCatching { loudnessEnhancer?.release() }
+        loudnessEnhancer = null
         adhanPlayer?.setOnCompletionListener(null)
         adhanPlayer?.setOnErrorListener(null)
         adhanPlayer?.release()
