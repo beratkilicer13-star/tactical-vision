@@ -131,6 +131,11 @@ class QuranReaderActivity : Activity() {
         }
         actions.addView(favoriteButton, LinearLayout.LayoutParams(0, dp(46), 1f))
         column.addView(actions)
+        val searchRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val searchInput = EditText(this).apply { hint = "Sure ara: Kehf, Yasin veya 18"; singleLine = true; textSize = 14f }
+        searchRow.addView(searchInput, LinearLayout.LayoutParams(0, dp(52), 1f))
+        searchRow.addView(Button(this).apply { text = "Ara"; isAllCaps = false; setOnClickListener { searchQuran(searchInput.text.toString()) } }, LinearLayout.LayoutParams(dp(76), dp(52)))
+        column.addView(searchRow)
         reciterButton = Button(this).apply {
             isAllCaps = false
             setOnClickListener { chooseReciter() }
@@ -191,6 +196,15 @@ class QuranReaderActivity : Activity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+    private fun searchQuran(query: String) {
+        val value = query.trim()
+        if (value.isEmpty()) return
+        val number = value.toIntOrNull()
+        if (number != null && number in 1..114) { loadSurah(number); return }
+        val matches = surahNames.mapIndexedNotNull { index, name -> if (name.contains(value, true)) index + 1 else null }
+        if (matches.isEmpty()) { android.widget.Toast.makeText(this, "Sure bulunamadı.", android.widget.Toast.LENGTH_SHORT).show(); return }
+        AlertDialog.Builder(this).setTitle("Bulunan sureler").setItems(matches.map { "${it}. ${surahNames[it - 1]}" }.toTypedArray()) { _, which -> loadSurah(matches[which]) }.setNegativeButton("Kapat", null).show()
+    }
     private fun chooseSurah() {
         val picker = NumberPicker(this).apply {
             minValue = 1
