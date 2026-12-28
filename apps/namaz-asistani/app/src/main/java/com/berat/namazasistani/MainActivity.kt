@@ -221,7 +221,7 @@ class MainActivity : Activity() {
             getString(R.string.reminder_minutes, 45),
             getString(R.string.reminder_minutes, 60)
         ))
-        reminderSpinner.setSelection(reminderValues.indexOf(prefs.getInt("reminder_minutes", 0)).coerceAtLeast(0))
+        reminderSpinner.setSelection(reminderValues.indexOf(prefs.getInt("reminder_minutes", 45)).coerceAtLeast(0))
         reminderSpinner.onItemSelectedListener = itemSelected { position ->
             val selected = reminderValues[position]
             if (prefs.getInt("reminder_minutes", 0) != selected) {
