@@ -11,6 +11,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Content
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -60,6 +61,7 @@ class GemmaLocalEngine(context: Context) {
                     EngineConfig(
                         modelPath = model.absolutePath,
                         backend = Backend.CPU(),
+                        visionBackend = Backend.CPU(),
                         cacheDir = appContext.cacheDir.absolutePath
                     )
                 )
@@ -84,7 +86,7 @@ class GemmaLocalEngine(context: Context) {
         }
     }
 
-    fun send(prompt: String, onResult: (Result<String>) -> Unit) {
+    fun send(prompt: String, imageFile: File? = null, onResult: (Result<String>) -> Unit) {
         val activeConversation = conversation
         if (!isReady || activeConversation == null) {
             onResult(Result.failure(IllegalStateException("Gemma henüz hazır değil.")))
@@ -94,7 +96,12 @@ class GemmaLocalEngine(context: Context) {
             val output = StringBuilder()
             val completed = AtomicBoolean(false)
             try {
-                activeConversation.sendMessageAsync(prompt, object : MessageCallback {
+                val input = if (imageFile != null && imageFile.exists()) {
+                    Contents.of(Content.ImageFile(imageFile.absolutePath), Content.Text(prompt))
+                } else {
+                    Contents.of(Content.Text(prompt))
+                }
+                activeConversation.sendMessageAsync(input, object : MessageCallback {
                     override fun onMessage(message: Message) {
                         val part = message.text
                         if (part.isNotBlank()) output.append(part)
