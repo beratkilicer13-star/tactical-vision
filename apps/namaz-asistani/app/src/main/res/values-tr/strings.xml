@@ -70,6 +70,7 @@
     <string name="preparation_message">%1$s namazına %2$d dakika kaldı. Hazırlanabilir, zikir çekebilir veya Kur’an okuyabilirsin.</string>
     <string name="action_tasbih">Zikir</string>
     <string name="action_quran">Kur’an</string>
+    <string name="action_listen">Dinle</string>
     <string name="worship_hub">İbadet ve Kur’an</string>
     <string name="worship_subtitle">Kur’an, zikir ve Esmaü’l-Hüsna</string>
     <string name="service_voice_unavailable">Sesli uyarı başlatılamadı. Metin okuma ayarlarını kontrol et.</string>
