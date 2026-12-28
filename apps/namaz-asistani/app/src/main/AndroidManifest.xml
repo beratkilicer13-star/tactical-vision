@@ -54,6 +54,11 @@
         </receiver>
 
         <service
+            android:name=".QuranAudioService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
             android:name=".SpeechService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
