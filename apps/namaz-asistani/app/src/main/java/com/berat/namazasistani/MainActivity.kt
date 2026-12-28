@@ -658,6 +658,7 @@ class MainActivity : Activity() {
             } else {
                 startService(intent)
             }
+            Toast.makeText(this, "Titreşim başladı. Ezan 1,8 saniye sonra başlayacak.", Toast.LENGTH_SHORT).show()
         } catch (_: Exception) {
             Toast.makeText(this, R.string.service_voice_unavailable, Toast.LENGTH_LONG).show()
         }
