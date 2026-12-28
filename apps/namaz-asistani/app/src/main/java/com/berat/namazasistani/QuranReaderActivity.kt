@@ -82,18 +82,18 @@ class QuranReaderActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(24))
-            setBackgroundColor(0xFFF5F1E8.toInt())
+            setBackgroundColor(0xFF101613.toInt())
         }
         column.addView(TextView(this).apply {
             text = "Kur’an-ı Kerim"
             textSize = 25f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             setTypeface(typeface, Typeface.BOLD)
         })
         status = TextView(this).apply {
             text = "Arapça metin ve Diyanet meali yükleniyor…"
             textSize = 13f
-            setTextColor(0xFF687A7D.toInt())
+            setTextColor(0xFF9AA89F.toInt())
             setPadding(0, dp(6), 0, dp(8))
         }
         column.addView(status)
@@ -156,7 +156,7 @@ class QuranReaderActivity : Activity() {
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(8) })
         surahTitle = TextView(this).apply {
             textSize = 20f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, dp(14))
@@ -164,7 +164,7 @@ class QuranReaderActivity : Activity() {
         column.addView(surahTitle)
         verses = TextView(this).apply {
             textSize = 16f
-            setTextColor(0xFF18313B.toInt())
+            setTextColor(0xFFE7EDE8.toInt())
             setLineSpacing(dp(5).toFloat(), 1f)
             textDirection = View.TEXT_DIRECTION_FIRST_STRONG
             setTextIsSelectable(true)
@@ -174,7 +174,7 @@ class QuranReaderActivity : Activity() {
         column.addView(TextView(this).apply {
             text = "Metin/meâl kaynağı: AlQuran Cloud API. Arapça metin için Tanzil Project kaynak gösterimi ve lisansı. Meâl: Diyanet İşleri Başkanlığı (tr.diyanet)."
             textSize = 11f
-            setTextColor(0xFF687A7D.toInt())
+            setTextColor(0xFF9AA89F.toInt())
             setPadding(dp(4), dp(16), dp(4), dp(4))
         })
         column.addView(Button(this).apply {
