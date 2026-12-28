@@ -64,11 +64,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.0.0-beta.1 \
+          gh release create v1.0.0-beta.2 \
             app/build/outputs/apk/debug/app-debug.apk \
             app/build/outputs/apk/debug/app-debug.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Namaz Asistanı v1.0.0 Beta 1" \
+            --title "Namaz Asistanı v1.0.0 Beta 2" \
             --notes-file RELEASE_NOTES.md \
             --target "$GITHUB_SHA" \
             --prerelease
