@@ -25,7 +25,7 @@
     <string name="privacy_note">Hesap yok. Reklam yok. Analiz takibi yok. Koordinatların ve tercihlerin bu cihazda kalır.</string>
     <string name="accuracy_note">Namaz vakitleri seçilen hesaplama yöntemine ve yerel otoriteye göre değişebilir. Önemli vakitleri güvendiğin yerel takvimle karşılaştır.</string>
     <string name="status_location_needed">Vakitleri hesaplamak için konum belirle. GPS kullanabilir veya koordinatları elle girebilirsin.</string>
-    <string name="status_exact_missing">Kesin alarm izni kapalı. Alarmlar gecikebilir; daha hassas uyarılar için "Alarmlar ve hatırlatıcılar" iznini aç.</string>
+    <string name="status_exact_missing">Kesin alarm izni kapalı. Alarmlar gecikebilir; daha hassas uyarılar için Alarmlar ve hatırlatıcılar iznini aç.</string>
     <string name="status_notification_missing">Bildirimler kapalı. Alarm durumunu ve hatırlatmaları görebilmek için bildirim iznini aç.</string>
     <string name="status_ready">Namaz vakitleri hesaplandı. Hatırlatma ayarların etkin.</string>
     <string name="status_fallback">Kesin olmayan alarmlar kullanılıyor. Daha hassas uyarılar için kesin alarm iznini aç.</string>
@@ -42,7 +42,7 @@
     <string name="method_turkey">Türkiye açıları (yaklaşık)</string>
     <string name="method_egypt">Mısır Genel Ölçüm Kurumu</string>
     <string name="method_karachi">Karaçi İslam Bilimleri Üniversitesi</string>
-    <string name="method_umm">Ümmü'l-Kura, Mekke</string>
+    <string name="method_umm">Ümmü’l-Kura, Mekke</string>
     <string name="method_dubai">Dubai</string>
     <string name="method_qatar">Katar</string>
     <string name="method_kuwait">Kuveyt</string>
@@ -65,6 +65,6 @@
     <string name="service_voice_unavailable">Sesli uyarı başlatılamadı. Metin okuma ayarlarını kontrol et.</string>
     <string name="service_speaking">Namaz hatırlatması seslendiriliyor</string>
     <string name="battery_dialog_title">Arka plan hatırlatmalarına izin ver</string>
-    <string name="battery_dialog_message">Bazı telefon üreticileri arka plan alarmlarını kısıtlar. Bu uygulamayı pil kullanımında "Kısıtlama yok" olarak ayarla ve telefonunda varsa Otomatik başlatmaya izin ver. Hassas zamanlama için kesin alarm izni yine gereklidir.</string>
+    <string name="battery_dialog_message">Bazı telefon üreticileri arka plan alarmlarını kısıtlar. Bu uygulamayı pil kullanımında Kısıtlama yok olarak ayarla ve telefonunda varsa Otomatik başlatmaya izin ver. Hassas zamanlama için kesin alarm izni yine gereklidir.</string>
     <string name="ok">Tamam</string>
 </resources>
