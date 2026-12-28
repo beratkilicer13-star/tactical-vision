@@ -84,31 +84,52 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            val languageResult = textToSpeech?.setLanguage(Locale("tr", "TR"))
-            speechReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
-                languageResult != TextToSpeech.LANG_NOT_SUPPORTED
-            textToSpeech?.setSpeechRate(1.05f)
-            textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) = Unit
-                override fun onDone(utteranceId: String?) {
-                    if (utteranceId == "tv_companion_reply") {
-                        Handler(mainLooper).post {
-                            if (voiceEnabled && !shuttingDown) {
-                                voiceLabel?.text = "DİNLE"
-                                voiceInput?.start()
-                            }
+        if (status != TextToSpeech.SUCCESS) {
+            speechReady = false
+            Handler(mainLooper).post { voiceLabel?.text = "TTS HATA" }
+            android.util.Log.e("TacticalVision", "TextToSpeech initialization failed: $status")
+            return
+        }
+
+        val tts = textToSpeech ?: return
+        val turkishResult = tts.setLanguage(Locale("tr", "TR"))
+        if (turkishResult == TextToSpeech.LANG_MISSING_DATA ||
+            turkishResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+            // Keep speech available even when the device has no Turkish voice installed.
+            val fallbackResult = tts.setLanguage(Locale.getDefault())
+            speechReady = fallbackResult != TextToSpeech.LANG_MISSING_DATA &&
+                fallbackResult != TextToSpeech.LANG_NOT_SUPPORTED
+            android.util.Log.w("TacticalVision", "Turkish TTS unavailable; using device language")
+        } else {
+            speechReady = true
+        }
+
+        tts.setSpeechRate(1.0f)
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                Handler(mainLooper).post {
+                    if (voiceEnabled && !shuttingDown) voiceLabel?.text = "KONUŞUYOR"
+                }
+            }
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == "tv_companion_reply") {
+                    Handler(mainLooper).post {
+                        if (voiceEnabled && !shuttingDown) {
+                            voiceLabel?.text = "DİNLE"
+                            voiceInput?.start()
                         }
                     }
                 }
-                override fun onError(utteranceId: String?) {
-                    if (utteranceId == "tv_companion_reply") {
-                        Handler(mainLooper).post {
-                            if (voiceEnabled && !shuttingDown) voiceLabel?.text = "MIC"
-                        }
-                    }
+            }
+            override fun onError(utteranceId: String?) {
+                Handler(mainLooper).post {
+                    if (!shuttingDown) voiceLabel?.text = "SES HATA"
                 }
-            })
+                android.util.Log.e("TacticalVision", "TTS playback error: $utteranceId")
+            }
+        })
+        Handler(mainLooper).post {
+            if (!shuttingDown && voiceLabel != null && !speechReady) voiceLabel?.text = "SES YOK"
         }
     }
 
@@ -273,9 +294,19 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (!speechReady || shuttingDown) return
+        if (shuttingDown) return
+        val tts = textToSpeech
+        if (!speechReady || tts == null) {
+            voiceLabel?.text = "SES HAZIR DEĞİL"
+            android.util.Log.w("TacticalVision", "Speech skipped: TTS is not ready")
+            return
+        }
         val utteranceId = if (voiceEnabled) "tv_companion_reply" else "tv_system_notice"
-        textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result == TextToSpeech.ERROR) {
+            voiceLabel?.text = "SES HATA"
+            android.util.Log.e("TacticalVision", "TextToSpeech.speak returned ERROR")
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
