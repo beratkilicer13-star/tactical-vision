@@ -39,7 +39,7 @@ object PrayerNotifications {
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 350, 180, 350)
                 enableLights(true)
-                lightColor = Color.rgb(229, 184, 92)
+                lightColor = Color.rgb(131, 169, 143)
                 setSound(
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
                     android.media.AudioAttributes.Builder()
@@ -96,10 +96,10 @@ object PrayerNotifications {
             val ids = rowIds[index]
             val active = index == activeIndex
             remote.setInt(ids[0], "setBackgroundResource", if (active) R.drawable.notification_prayer_active else R.drawable.notification_prayer_idle)
-            remote.setTextColor(ids[1], Color.rgb(24, 49, 59))
-            remote.setTextColor(ids[2], Color.rgb(75, 94, 96))
-            remote.setTextColor(ids[3], Color.rgb(24, 49, 59))
-            remote.setTextColor(ids[4], Color.rgb(40, 75, 79))
+            remote.setTextColor(ids[1], Color.rgb(231, 237, 232))
+            remote.setTextColor(ids[2], Color.rgb(154, 168, 159))
+            remote.setTextColor(ids[3], Color.rgb(231, 237, 232))
+            remote.setTextColor(ids[4], Color.rgb(131, 169, 143))
             remote.setTextViewText(ids[1], arabicNames[index])
             remote.setTextViewText(ids[2], turkishNames[index])
             remote.setTextViewText(ids[3], timeFormat.format(today))
@@ -123,7 +123,7 @@ object PrayerNotifications {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setColor(Color.rgb(229, 184, 92))
+            .setColor(Color.rgb(131, 169, 143))
             .build()
         context.getSystemService(NotificationManager::class.java).notify(DAILY_SCHEDULE_ID, notification)
     }
@@ -189,7 +189,7 @@ object PrayerNotifications {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setColor(Color.rgb(229, 184, 92))
+            .setColor(Color.rgb(131, 169, 143))
             .build()
         context.getSystemService(NotificationManager::class.java).notify(notificationId, notification)
     }
