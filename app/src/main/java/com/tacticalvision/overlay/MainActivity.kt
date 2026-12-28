@@ -2,6 +2,7 @@ package com.tacticalvision.overlay
 
 import android.Manifest
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -10,6 +11,8 @@ import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
@@ -17,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.database.Cursor
 
 class MainActivity : Activity() {
 
@@ -67,7 +71,8 @@ class MainActivity : Activity() {
         panel.addView(statusText)
         content.addView(panel, matchWidth().apply { bottomMargin = dp(20) })
 
-        content.addView(actionButton("OVERLAY İZNİNİ AÇ") { requestOverlayPermission() })
+        content.addView(actionButton("GEMMA 4 E2B MODELİNİ İNDİR · 2.58 GB") { startGemmaDownload() })
+        content.addView(actionButton("OVERLAY İZNİNİ AÇ") { requestOverlayPermission() }, spaced())
         content.addView(actionButton("CANLI ANALİZ + SESLİ ASİSTANI BAŞLAT") { startCaptureFlow() }, spaced())
         content.addView(actionButton("MAÇ KAYDINI ANALİZ ET") {
             startActivity(Intent(this, RecordingAnalysisActivity::class.java))
@@ -173,6 +178,60 @@ class MainActivity : Activity() {
         val mic = if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) "VERİLDİ" else "BAŞLATIRKEN İSTENECEK"
         val shizuku = if (packageInstalled("moe.shizuku.privileged.api")) "KURULU" else "KURULU DEĞİL (İSTEĞE BAĞLI)"
         statusText.text = "Overlay: $overlay\nMikrofon: $mic\nShizuku: $shizuku\nCanlı analiz: servis başlatılınca aktif"
+    }
+
+    private fun startGemmaDownload() {
+        if (GemmaLocalEngine.isModelDownloaded(this)) {
+            toast("Gemma modeli zaten indirilmiş")
+            refreshStatus()
+            return
+        }
+        val target = GemmaLocalEngine.modelFile(this)
+        val parent = target.parentFile
+        if (parent != null && !parent.exists()) parent.mkdirs()
+        val availableBytes = StatFs((getExternalFilesDir(null) ?: filesDir).absolutePath).availableBytes
+        if (availableBytes < 3_000_000_000L) {
+            toast("Gemma için en az 3 GB boş depolama alanı gerekli")
+            return
+        }
+        val request = DownloadManager.Request(Uri.parse(GemmaLocalEngine.MODEL_URL))
+            .setTitle("Gemma 4 E2B")
+            .setDescription("Çevrimdışı yapay zekâ modeli indiriliyor · yaklaşık 2.58 GB")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+            .setAllowedOverMetered(false)
+            .setAllowedOverRoaming(false)
+            .setDestinationInExternalFilesDir(this, null, GemmaLocalEngine.MODEL_FILE_NAME)
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val id = manager.enqueue(request)
+        getSharedPreferences("tactical_vision_ai", Context.MODE_PRIVATE)
+            .edit().putLong("gemma_download_id", id).apply()
+        toast("Gemma indiriliyor. Wi-Fi bağlantısı açık kalmalı.")
+        refreshStatus()
+    }
+
+    private fun gemmaDownloadStatus(): String {
+        if (GemmaLocalEngine.isModelDownloaded(this)) return "İNDİRİLDİ · çevrimdışı hazır"
+        val id = getSharedPreferences("tactical_vision_ai", Context.MODE_PRIVATE)
+            .getLong("gemma_download_id", -1L)
+        if (id < 0L) return "İNDİRİLMEDİ"
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val cursor: Cursor = manager.query(DownloadManager.Query().setFilterById(id))
+        cursor.use {
+            if (!it.moveToFirst()) return "İNDİRME KAYDI BULUNAMADI"
+            return when (it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
+                DownloadManager.STATUS_PENDING -> "SIRADA"
+                DownloadManager.STATUS_RUNNING -> {
+                    val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    if (total > 0L) "İNDİRİLİYOR · ${(downloaded * 100 / total).coerceIn(0, 100)}%"
+                    else "İNDİRİLİYOR"
+                }
+                DownloadManager.STATUS_PAUSED -> "DURAKLATILDI · Wi-Fi bekleniyor"
+                DownloadManager.STATUS_SUCCESSFUL -> "DOSYA DOĞRULAMASI BEKLENİYOR"
+                DownloadManager.STATUS_FAILED -> "İNDİRME HATASI · kod ${it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))}"
+                else -> "DURUM BİLİNMİYOR"
+            }
+        }
     }
 
     private fun packageInstalled(name: String): Boolean = try {
