@@ -37,7 +37,9 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
             return START_NOT_STICKY
         }
         // Keep the newest start ID so completion can stop the service after ignored duplicate starts.
-        if (adhanPlayer?.isPlaying == true) {
+        if (adhanPlayer?.isPlaying == true || pendingAdhanStart != null) {
+            // Ignore repeated taps/duplicate alarm starts while the adhan is playing
+            // or the pre-adhan vibration delay is still running.
             latestStartId = startId
             return START_NOT_STICKY
         }
