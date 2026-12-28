@@ -106,6 +106,14 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
                 return
             }
             adhanPlayer = player
+            // Route adhan through the device alarm stream, not the possibly-muted media stream.
+            player.setAudioAttributes(
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            player.setWakeMode(applicationContext, android.os.PowerManager.PARTIAL_WAKE_LOCK)
             player.setVolume(1.0f, 1.0f)
             runCatching {
                 loudnessEnhancer = android.media.audiofx.LoudnessEnhancer(player.audioSessionId).apply {
@@ -124,6 +132,7 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
                 true
             }
             player.start()
+            Log.i(TAG, "Adhan playback started; duration=${player.duration}ms")
         } catch (error: Exception) {
             Log.e(TAG, "Could not play bundled adhan", error)
             releaseAdhanPlayer()
