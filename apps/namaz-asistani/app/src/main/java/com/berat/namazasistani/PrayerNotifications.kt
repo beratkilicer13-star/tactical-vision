@@ -18,7 +18,7 @@ import java.util.Date
 import java.util.Locale
 
 object PrayerNotifications {
-    const val ALERT_CHANNEL_ID = "prayer_alerts_v2"
+    const val ALERT_CHANNEL_ID = "prayer_alerts_v3"
     const val SERVICE_CHANNEL_ID = "prayer_voice_service"
     const val SCHEDULE_CHANNEL_ID = "prayer_schedule_status"
     private const val DAILY_SCHEDULE_ID = 7100
@@ -37,7 +37,7 @@ object PrayerNotifications {
             ).apply {
                 description = context.getString(R.string.app_subtitle)
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 350, 180, 350)
+                vibrationPattern = longArrayOf(0, 850, 250, 850, 250, 1200)
                 enableLights(true)
                 lightColor = Color.rgb(131, 169, 143)
                 setSound(
@@ -126,6 +126,26 @@ object PrayerNotifications {
             .setColor(Color.rgb(131, 169, 143))
             .build()
         context.getSystemService(NotificationManager::class.java).notify(DAILY_SCHEDULE_ID, notification)
+    }
+
+    @Suppress("DEPRECATION")
+    fun vibrateForAdhan(context: Context) {
+        val pattern = longArrayOf(0, 900, 220, 900, 220, 1200)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = context.getSystemService(android.os.VibratorManager::class.java)
+                manager.defaultVibrator.vibrate(
+                    android.os.VibrationEffect.createWaveform(pattern, -1)
+                )
+            } else {
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
+                } else {
+                    vibrator.vibrate(pattern, -1)
+                }
+            }
+        }
     }
 
     fun cancelDailySchedule(context: Context) {
