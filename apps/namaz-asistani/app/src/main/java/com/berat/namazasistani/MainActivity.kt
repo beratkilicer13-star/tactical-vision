@@ -23,6 +23,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
@@ -68,7 +69,7 @@ class MainActivity : Activity() {
     private val countdownTicker = object : Runnable {
         override fun run() {
             updateCountdown()
-            handler.postDelayed(this, 30_000L)
+            handler.postDelayed(this, 1_000L)
         }
     }
 
@@ -109,7 +110,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(12), dp(8), dp(20))
         }
-        brand.addView(label("☾", 34f, COLOR_GOLD, true).apply { gravity = Gravity.CENTER })
+        brand.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher_foreground)
+            contentDescription = getString(R.string.app_title)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }, LinearLayout.LayoutParams(dp(112), dp(112)))
         brand.addView(label(getString(R.string.app_title), 27f, COLOR_PRIMARY, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.10f
