@@ -155,16 +155,19 @@ class QuranReaderActivity : Activity() {
         verses.text = ""
         executor.execute {
             val file = cacheFile(currentSurah)
-            val json = try {
-                if (file.isFile && file.length() > 50) file.readText(Charsets.UTF_8)
-                else fetchAndCache(currentSurah)
+            val (json, wasCached) = try {
+                if (file.isFile && file.length() > 50) {
+                    file.readText(Charsets.UTF_8) to true
+                } else {
+                    fetchAndCache(currentSurah) to false
+                }
             } catch (error: Exception) {
                 runOnUiThread { status.text = "İçerik alınamadı: ${error.message ?: "bağlantı hatası"}" }
                 return@execute
             }
             runOnUiThread {
                 try {
-                    renderSurah(JSONObject(json), file.isFile)
+                    renderSurah(JSONObject(json), wasCached)
                 } catch (error: Exception) {
                     status.text = "İçerik okunamadı. Bağlantıyı kontrol edip tekrar dene."
                 }
