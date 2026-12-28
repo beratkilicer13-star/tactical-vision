@@ -157,6 +157,9 @@ class QuranReaderActivity : Activity() {
         setContentView(scroll)
         currentSurah = readerPrefs.getInt("last_surah", 1).coerceIn(1, 114)
         loadSurah(currentSurah)
+        if (intent.getBooleanExtra("auto_play_recitation", false)) {
+            playSurah()
+        }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
