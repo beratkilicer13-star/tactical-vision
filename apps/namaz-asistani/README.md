@@ -6,11 +6,11 @@ Offline-first Android prayer-time and worship companion. Prayer calculation, ala
 - On-device calculation of Fajr, Dhuhr, Asr, Maghrib, and Isha.
 - GPS/current location or manually entered coordinates.
 - Multiple calculation methods and Hanafi/Shafi'i Asr calculation.
-- Per-prayer switches, global voice control, test-adhan action, and optional 5/10/15/30/45/60-minute preparation reminders with direct Qur’an and dhikr notification actions.
+- Per-prayer switches, global voice control, test-adhan action, and 45-minute preparation reminder enabled by default for new installs, with 5/10/15/30/45/60-minute choices and direct dhikr, Qur’an reading, and recitation actions.
 - Seven-day rolling schedule; recalculates after reboot, app update, clock/time-zone change, locale change, and exact-alarm permission changes.
 - Turkish and English interface; a bundled, offline 2 min 34 sec adhan recording plays at prayer time. Optional pre-prayer reminders continue to use device text-to-speech.
 - **Play adhan** test action to preview the actual recording.
-- Persistent dhikr counter and a cited 99-name list with short Turkish meanings.\n- Selected Qur’an surah reading in Uthmani Arabic and Turkish Diyanet translation, surah audio streaming, and a 114-surah bulk download for offline text/translation.\n- A small selection of hadith meanings with collection references and direct source links.\n- Diyanet Haber RSS headlines with date, source links, and a local cache for the last retrieved feed.\n- Prayer times, saved worship tools and downloaded Qur’an text work offline; streaming recitation and first-time content downloads require internet.
+- Persistent dhikr counter with eleven dhikr phrases, custom goals, a post-prayer tasbihat guide, and a cited 99-name list with short Turkish meanings and sharing.\n- Selected Qur’an surah reading in Uthmani Arabic and Turkish Diyanet translation, in-app surah audio streaming, favorites, saved reading position, and a 114-surah bulk download for offline text/translation.\n- A small selection of hadith meanings with collection references and direct source links.\n- Diyanet Haber RSS headlines with date, source links, and a local cache for the last retrieved feed.\n- Daily shareable reflection cards clearly labelled as original in-app reminders, not Qur’an or hadith quotations.\n- Prayer times, saved worship tools and downloaded Qur’an text work offline; streaming recitation and first-time content downloads require internet.
 
 ## Build
 Requirements: JDK 17, Android SDK Platform 36, Build Tools 36.0.0, Gradle 8.13.
