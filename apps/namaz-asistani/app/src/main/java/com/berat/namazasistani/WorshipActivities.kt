@@ -287,15 +287,14 @@ class NamesActivity : Activity() {
 }
 
 class HadithActivity : Activity() {
-    private data class Hadith(val text: String, val source: String)
+    private data class Hadith(val text: String, val source: String, val url: String)
     private val hadiths = listOf(
-        Hadith("Ameller niyetlere göredir; herkese niyet ettiğinin karşılığı vardır.", "Buhârî, Bed’ü’l-vahy, 1; Müslim, İmâre, 155"),
-        Hadith("Müslüman, diğer Müslümanların elinden ve dilinden güvende olduğu kimsedir.", "Buhârî, Îmân, 4; Müslim, Îmân, 64"),
-        Hadith("Kolaylaştırın, zorlaştırmayın; müjdeleyin, nefret ettirmeyin.", "Buhârî, İlim, 11; Müslim, Cihâd, 6"),
-        Hadith("Kişi kendisi için istediğini kardeşi için de istemedikçe gerçek anlamda iman etmiş olmaz.", "Buhârî, Îmân, 7; Müslim, Îmân, 71"),
-        Hadith("Güzel söz sadakadır.", "Buhârî, Edeb, 34; Müslim, Zekât, 56"),
-        Hadith("Temizlik imanın yarısıdır.", "Müslim, Tahâret, 1"),
-        Hadith("Allah’a ve ahiret gününe iman eden ya hayır söylesin ya da sussun.", "Buhârî, Edeb, 31; Müslim, Îmân, 74")
+        Hadith("Ameller niyetlere göredir; herkese niyet ettiğinin karşılığı vardır.", "Sahih al-Bukhari 1", "https://sunnah.com/bukhari:1"),
+        Hadith("Müslüman, insanların elinden ve dilinden güvende olduğu kimsedir.", "Riyâzü’s-Sâlihîn 1565 (Buhârî ve Müslim rivayeti)", "https://sunnah.com/riyadussalihin:1565"),
+        Hadith("Kolaylaştırın, zorlaştırmayın; müjdeleyin, nefret ettirmeyin.", "Sahih al-Bukhari 6125; Riyâzü’s-Sâlihîn 636", "https://sunnah.com/bukhari:6125"),
+        Hadith("Kişi kendisi için sevdiğini kardeşi için de sevmedikçe gerçek anlamda iman etmiş olmaz.", "Sahih al-Bukhari 13; Sahih Muslim 45a (Nevevî, 40 Hadis 13)", "https://sunnah.com/nawawi40:13"),
+        Hadith("Güzel söz sadakadır.", "Sahih al-Bukhari 2891; Riyâzü’s-Sâlihîn 693", "https://sunnah.com/bukhari:2891"),
+        Hadith("Temizlik imanın yarısıdır.", "Sahih Muslim 223", "https://sunnah.com/muslim:223")
     )
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -321,6 +320,9 @@ class HadithActivity : Activity() {
                 startActivity(android.content.Intent.createChooser(send, "Hadisi paylaş"))
             }
             card.addView(share)
+            card.addView(actionButton("Kaynağı görüntüle") {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(item.url)))
+            })
             column.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         }
         setContentView(scroll)
