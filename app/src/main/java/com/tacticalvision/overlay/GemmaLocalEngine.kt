@@ -103,7 +103,7 @@ class GemmaLocalEngine(context: Context) {
                 }
                 activeConversation.sendMessageStream(input, object : MessageCallback {
                     override fun onMessage(message: Message) {
-                        val part = message.text
+                        val part = message.toString()
                         if (part.isNotBlank()) output.append(part)
                     }
 
