@@ -19,6 +19,7 @@
     <string name="use_location">Konumumu kullan</string>
     <string name="manual_location">Koordinat gir</string>
     <string name="test_voice">Sesi dene</string>
+    <string name="test_adhan">Ezanı dinle</string>
     <string name="permissions">Alarm ve bildirim izinleri</string>
     <string name="battery_help">Pil ayarları</string>
     <string name="prayer_alerts_title">NAMAZ HATIRLATMALARI</string>
@@ -64,6 +65,7 @@
     <string name="notification_title">Namaz vakti</string>
     <string name="service_voice_unavailable">Sesli uyarı başlatılamadı. Metin okuma ayarlarını kontrol et.</string>
     <string name="service_speaking">Namaz hatırlatması seslendiriliyor</string>
+    <string name="service_playing_adhan">Ezan okunuyor</string>
     <string name="battery_dialog_title">Arka plan hatırlatmalarına izin ver</string>
     <string name="battery_dialog_message">Bazı telefon üreticileri arka plan alarmlarını kısıtlar. Bu uygulamayı pil kullanımında Kısıtlama yok olarak ayarla ve telefonunda varsa Otomatik başlatmaya izin ver. Hassas zamanlama için kesin alarm izni yine gereklidir.</string>
     <string name="ok">Tamam</string>
