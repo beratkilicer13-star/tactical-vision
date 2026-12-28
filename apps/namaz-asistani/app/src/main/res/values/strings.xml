@@ -66,6 +66,12 @@
     <string name="notification_channel_alerts">Prayer reminders</string>
     <string name="notification_channel_service">Prayer voice service</string>
     <string name="notification_title">Prayer time</string>
+    <string name="preparation_title">Time to prepare for prayer</string>
+    <string name="preparation_message">%2$d minutes until %1$s prayer. Prepare, remember Allah or read the Qur’an.</string>
+    <string name="action_tasbih">Dhikr</string>
+    <string name="action_quran">Qur’an</string>
+    <string name="worship_hub">Worship and Qur’an</string>
+    <string name="worship_subtitle">Qur’an, dhikr and the Beautiful Names</string>
     <string name="service_voice_unavailable">Speech voice could not start. Check text-to-speech settings.</string>
     <string name="service_speaking">Speaking prayer reminder</string>
     <string name="service_playing_adhan">Playing adhan</string>
