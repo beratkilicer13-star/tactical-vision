@@ -11,7 +11,6 @@ import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
 import android.view.Gravity
@@ -177,7 +176,7 @@ class MainActivity : Activity() {
         val overlay = if (Settings.canDrawOverlays(this)) "VERİLDİ" else "GEREKLİ"
         val mic = if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) "VERİLDİ" else "BAŞLATIRKEN İSTENECEK"
         val shizuku = if (packageInstalled("moe.shizuku.privileged.api")) "KURULU" else "KURULU DEĞİL (İSTEĞE BAĞLI)"
-        statusText.text = "Overlay: $overlay\nMikrofon: $mic\nShizuku: $shizuku\nCanlı analiz: servis başlatılınca aktif"
+        statusText.text = "Overlay: $overlay\nMikrofon: $mic\nShizuku: $shizuku\nGemma 4: ${gemmaDownloadStatus()}\nCanlı analiz: servis başlatılınca aktif"
     }
 
     private fun startGemmaDownload() {
