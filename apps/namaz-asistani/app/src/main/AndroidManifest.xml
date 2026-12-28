@@ -22,6 +22,7 @@
         <activity android:name=".TasbihActivity" android:exported="false" />
         <activity android:name=".NamesActivity" android:exported="false" />
         <activity android:name=".HadithActivity" android:exported="false" />
+        <activity android:name=".DailyContentActivity" android:exported="false" />
         <activity android:name=".NewsActivity" android:exported="false" />
         <activity android:name=".DailyReminderActivity" android:exported="false" />
         <activity android:name=".QuranReaderActivity" android:exported="false" />
