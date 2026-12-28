@@ -104,13 +104,20 @@ class MainActivity : Activity() {
         }
         scroll.addView(content)
 
-        content.addView(label(getString(R.string.app_title), 25f, COLOR_ACCENT, true).apply {
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            letterSpacing = 0.06f
-        }, wrap())
-        content.addView(label(getString(R.string.app_subtitle), 13f, COLOR_MUTED).apply {
+            setPadding(dp(8), dp(12), dp(8), dp(20))
+        }
+        brand.addView(label("☾", 34f, COLOR_GOLD, true).apply { gravity = Gravity.CENTER })
+        brand.addView(label(getString(R.string.app_title), 27f, COLOR_PRIMARY, true).apply {
             gravity = Gravity.CENTER
-        }, margins(-1, dp(36), bottom = dp(18)))
+            letterSpacing = 0.10f
+        }, margins(-1, dp(4)))
+        brand.addView(label(getString(R.string.app_subtitle), 13f, COLOR_MUTED).apply {
+            gravity = Gravity.CENTER
+        }, margins(-1, dp(5)))
+        content.addView(brand, margins(-1, -2, bottom = dp(10)))
 
         locationLabel = label(getString(R.string.location_unknown), 13f, COLOR_MUTED).apply {
             gravity = Gravity.CENTER
@@ -160,7 +167,11 @@ class MainActivity : Activity() {
             secondaryButton(getString(R.string.permissions)) { configurePermissions() },
             LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) }
         )
-        content.addView(actionButtons, margins(-1, -2, bottom = dp(18)))
+        content.addView(actionButtons, margins(-1, -2, bottom = dp(8)))
+        content.addView(
+            secondaryButton(getString(R.string.stop_adhan)) { stopAdhan() },
+            margins(-1, dp(46), bottom = dp(18))
+        )
 
         val settings = card(COLOR_CARD, dp(16))
         settings.addView(label(getString(R.string.settings_title), 11f, COLOR_ACCENT, true), wrap())
@@ -604,6 +615,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun stopAdhan() {
+        val intent = Intent(this, SpeechService::class.java).setAction(SpeechService.ACTION_STOP)
+        runCatching { startService(intent) }
+    }
+
     private fun showBatteryHelp() {
         AlertDialog.Builder(this)
             .setTitle(R.string.battery_dialog_title)
@@ -663,17 +679,18 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_PERMISSIONS = 100
-        private const val COLOR_BACKGROUND = 0xFF0B1511.toInt()
-        private const val COLOR_CARD = 0xFF14231B.toInt()
-        private const val COLOR_CARD_ALT = 0xFF20392B.toInt()
-        private const val COLOR_CARD_HERO = 0xFF183627.toInt()
-        private const val COLOR_ACCENT = 0xFF80D6A4.toInt()
-        private const val COLOR_PRIMARY = 0xFFF2F7F3.toInt()
-        private const val COLOR_MUTED = 0xFFA8B8AD.toInt()
-        private const val COLOR_DIVIDER = 0xFF2A3A30.toInt()
-        private const val COLOR_WARNING = 0xFFFFCF78.toInt()
-        private const val COLOR_WARNING_BG = 0xFF392D18.toInt()
-        private const val COLOR_SUCCESS = 0xFF80D6A4.toInt()
-        private const val COLOR_SUCCESS_BG = 0xFF193526.toInt()
+        private const val COLOR_BACKGROUND = 0xFFF5F1E8.toInt()
+        private const val COLOR_CARD = 0xFFFFFCF5.toInt()
+        private const val COLOR_CARD_ALT = 0xFFE6EDEB.toInt()
+        private const val COLOR_CARD_HERO = 0xFF173B4A.toInt()
+        private const val COLOR_ACCENT = 0xFFE5B85C.toInt()
+        private const val COLOR_GOLD = 0xFFE5B85C.toInt()
+        private const val COLOR_PRIMARY = 0xFF18313B.toInt()
+        private const val COLOR_MUTED = 0xFF687A7D.toInt()
+        private const val COLOR_DIVIDER = 0xFFE1DED4.toInt()
+        private const val COLOR_WARNING = 0xFF9A5A24.toInt()
+        private const val COLOR_WARNING_BG = 0xFFFFEBD3.toInt()
+        private const val COLOR_SUCCESS = 0xFF287B68.toInt()
+        private const val COLOR_SUCCESS_BG = 0xFFDCEFE7.toInt()
     }
 }
