@@ -25,7 +25,7 @@ val downloadAdhan by tasks.registering {
         }
         val bytes = target.readBytes()
         val gitBlobDigest = MessageDigest.getInstance("SHA-1").apply {
-            update("blob ${bytes.size}\\u0000".toByteArray())
+            update("blob ${bytes.size}\u0000".toByteArray())
             update(bytes)
         }.digest().joinToString("") { "%02x".format(it) }
         check(bytes.size == 1_229_032 && gitBlobDigest == "34bf52033bbff5d197e438f3d15026467391b422") {
