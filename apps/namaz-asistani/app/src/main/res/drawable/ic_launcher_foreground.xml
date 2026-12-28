@@ -1,12 +1,22 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#E5B85C" android:pathData="M78,17a15,15 0,1 0,13 22a13,13 0,1 1,-13 -22z"/>
-    <path android:fillColor="#FFF8E9" android:pathData="M16,83h76v5h-76z"/>
-    <path android:fillColor="#FFF8E9" android:pathData="M24,81V48h8v33zM20,48l8,-12 8,12zM76,81V48h8v33zM72,48l8,-12 8,12z"/>
-    <path android:fillColor="#FFF8E9" android:pathData="M35,81V66c0,-14 8,-25 19,-25s19,11 19,25v15z"/>
-    <path android:fillColor="#E5B85C" android:pathData="M29,51h-2v-8h2zM77,51h-2v-8h2zM53,35h2v-7h-2z"/>
-    <path android:fillColor="#E5B85C" android:pathData="M54,37c-2,-4 -5,-6 -5,-10c0,-4 3,-7 5,-9c2,2 5,5 5,9c0,4 -3,6 -5,10z"/>
-    <path android:fillColor="#173B4A" android:pathData="M49,81V69c0,-4 2,-7 5,-7s5,3 5,7v12z"/>
-    <path android:fillColor="#E5B85C" android:pathData="M38,63h32v3h-32z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Adapted mosque pictogram inspired by the CC0 Masjid.svg artwork. -->
+    <path
+        android:fillColor="#E8C477"
+        android:pathData="M16,84h76v5H16zM21,80V47h8v33zM17,47l8,-13 8,13zM79,80V47h8v33zM75,47l8,-13 8,13z"/>
+    <path
+        android:fillColor="#FFF9EC"
+        android:pathData="M34,80V65c0,-15 8,-27 20,-27s20,12 20,27v15z"/>
+    <path
+        android:fillColor="#E8C477"
+        android:pathData="M54,34c-1.5,-3.5 -5,-6.5 -5,-11c0,-4.5 3.1,-8.2 5,-10c1.9,1.8 5,5.5 5,10c0,4.5 -3.5,7.5 -5,11zM27,42h-2v-7h2zM83,42h-2v-7h2z"/>
+    <path
+        android:fillColor="#173B4A"
+        android:pathData="M48,80V68c0,-4 2.5,-7 6,-7s6,3 6,7v12z"/>
+    <path
+        android:fillColor="#E8C477"
+        android:pathData="M38,61h32v3H38z"/>
 </vector>
