@@ -101,7 +101,7 @@ class GemmaLocalEngine(context: Context) {
                 } else {
                     Contents.of(Content.Text(prompt))
                 }
-                activeConversation.sendMessageAsync(input, object : MessageCallback {
+                activeConversation.sendMessageStream(input, object : MessageCallback {
                     override fun onMessage(message: Message) {
                         val part = message.text
                         if (part.isNotBlank()) output.append(part)
