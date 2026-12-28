@@ -38,6 +38,9 @@ class QuranReaderActivity : Activity() {
     private lateinit var reciterButton: Button
     private var player: MediaPlayer? = null
     private var audioLoading = false
+    private var audioUrls: List<String> = emptyList()
+    private var audioIndex = 0
+    private var playbackGeneration = 0
     private val reciters = listOf(
         "ar.alafasy" to "Mişari Raşid el-Afasi",
         "ar.husary" to "Mahmud Halil el-Husari",
@@ -384,49 +387,59 @@ class QuranReaderActivity : Activity() {
         }
         val edition = selectedReciter
         val surah = currentSurah
-        val audioUrl = "https://cdn.islamic.network/quran/audio-surah/128/$edition/$surah.mp3"
+        val generation = ++playbackGeneration
         audioLoading = true
         audioButton.isEnabled = false
         audioButton.text = "Bağlanıyor…"
-        status.text = "${reciterName(edition)} • ${surahNames[surah - 1]} tilaveti kontrol ediliyor…"
+        status.text = "${reciterName(edition)} • ${surahNames[surah - 1]} tilaveti hazırlanıyor…"
         executor.execute {
             try {
-                val probe = (URL(audioUrl).openConnection() as HttpURLConnection).apply {
+                val endpoint = "https://api.alquran.cloud/v1/surah/$surah/$edition"
+                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
-                    connectTimeout = 12000
-                    readTimeout = 12000
-                    setRequestProperty("Range", "bytes=0-0")
+                    connectTimeout = 15000
+                    readTimeout = 25000
+                    setRequestProperty("Accept", "application/json")
                     setRequestProperty("User-Agent", "NamazAsistaniAndroid/1.0")
                 }
-                try {
-                    val code = probe.responseCode
-                    if (code !in 200..299) throw IllegalStateException("Ses sunucusu HTTP $code")
-                } finally {
-                    probe.disconnect()
-                }
-                runOnUiThread {
-                    if (isFinishing || isDestroyed || surah != currentSurah) {
-                        audioLoading = false
-                        audioButton.isEnabled = true
-                        audioButton.text = "Dinle"
-                        return@runOnUiThread
+                val root = try {
+                    if (connection.responseCode !in 200..299) {
+                        throw IllegalStateException("Ses API HTTP ${connection.responseCode}")
                     }
-                    startAudioPlayer(audioUrl, edition, surah)
+                    JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                } finally {
+                    connection.disconnect()
+                }
+                if (root.optInt("code") != 200) throw IllegalStateException("Okuyucu kaydı bulunamadı")
+                val ayahs = root.getJSONObject("data").getJSONArray("ayahs")
+                val urls = (0 until ayahs.length()).mapNotNull { index ->
+                    ayahs.getJSONObject(index).optString("audio").takeIf { it.startsWith("https://") }
+                }
+                if (urls.isEmpty()) throw IllegalStateException("Bu okuyucu için ses kaydı bulunamadı")
+                runOnUiThread {
+                    if (isFinishing || isDestroyed || generation != playbackGeneration || surah != currentSurah) return@runOnUiThread
+                    audioUrls = urls
+                    audioIndex = 0
+                    audioLoading = false
+                    startAudioTrack(generation, edition, surah)
                 }
             } catch (error: Exception) {
                 runOnUiThread {
+                    if (generation != playbackGeneration) return@runOnUiThread
                     audioLoading = false
                     audioButton.isEnabled = true
                     audioButton.text = "Tekrar dene"
-                    status.text = "Ses bağlantısı kurulamadı (${error.message ?: "ağ hatası"}). İnterneti kontrol et veya başka kâri seç."
+                    status.text = "Tilavet yüklenemedi: ${error.message ?: "bağlantı hatası"}. İnterneti kontrol et veya başka kâri seç."
                 }
             }
         }
     }
 
-    private fun startAudioPlayer(audioUrl: String, edition: String, surah: Int) {
+    private fun startAudioTrack(generation: Int, edition: String, surah: Int) {
+        if (generation != playbackGeneration || audioIndex !in audioUrls.indices) return
         val media = MediaPlayer()
         player = media
+        val verse = audioIndex + 1
         runCatching {
             media.setAudioAttributes(
                 AudioAttributes.Builder()
@@ -434,44 +447,59 @@ class QuranReaderActivity : Activity() {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
-            media.setDataSource(this, Uri.parse(audioUrl), mapOf("User-Agent" to "NamazAsistaniAndroid/1.0"))
-            media.setOnInfoListener { _, what, _ ->
-                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) status.text = "Tilavet yükleniyor…"
-                else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) status.text = "Tilavet devam ediyor."
-                true
-            }
+            media.setDataSource(this, Uri.parse(audioUrls[audioIndex]), mapOf("User-Agent" to "NamazAsistaniAndroid/1.0"))
             media.setOnPreparedListener {
-                audioLoading = false
-                if (surah != currentSurah || edition != selectedReciter) {
+                if (generation != playbackGeneration || surah != currentSurah) {
                     releaseAudio()
                     return@setOnPreparedListener
                 }
                 it.start()
                 audioButton.isEnabled = true
                 audioButton.text = "Duraklat"
-                status.text = "${reciterName(edition)} • ${surahNames[surah - 1]} çalıyor."
+                status.text = "${reciterName(edition)} • ${surahNames[surah - 1]} • Ayet $verse / ${audioUrls.size}"
             }
             media.setOnCompletionListener {
-                audioLoading = false
-                releaseAudio()
-                status.text = "Tilavet tamamlandı."
+                if (generation != playbackGeneration) return@setOnCompletionListener
+                player = null
+                runCatching { it.release() }
+                audioIndex++
+                if (audioIndex < audioUrls.size) {
+                    startAudioTrack(generation, edition, surah)
+                } else {
+                    audioUrls = emptyList()
+                    audioIndex = 0
+                    audioButton.isEnabled = true
+                    audioButton.text = "Dinle"
+                    status.text = "${surahNames[surah - 1]} tilaveti tamamlandı."
+                }
             }
             media.setOnErrorListener { _, what, extra ->
-                audioLoading = false
-                releaseAudio()
-                status.text = "Ses oynatılamadı (kod $what/$extra). Tekrar dene veya başka kâri seç."
+                if (generation == playbackGeneration) {
+                    releaseAudio()
+                    audioUrls = emptyList()
+                    audioIndex = 0
+                    audioButton.isEnabled = true
+                    audioButton.text = "Tekrar dene"
+                    status.text = "Ses oynatılamadı (kod $what/$extra). Tekrar dene veya başka kâri seç."
+                }
                 true
             }
             media.prepareAsync()
         }.onFailure { error ->
-            audioLoading = false
             releaseAudio()
+            audioUrls = emptyList()
+            audioIndex = 0
+            audioButton.isEnabled = true
+            audioButton.text = "Tekrar dene"
             status.text = "Oynatıcı başlatılamadı: ${error.message ?: "bilinmeyen hata"}"
         }
     }
 
     private fun stopAudio() {
+        playbackGeneration++
         audioLoading = false
+        audioUrls = emptyList()
+        audioIndex = 0
         releaseAudio()
         if (::audioButton.isInitialized) {
             audioButton.isEnabled = true
