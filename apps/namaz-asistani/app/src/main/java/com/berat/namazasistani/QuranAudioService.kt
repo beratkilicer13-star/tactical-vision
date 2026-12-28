@@ -20,6 +20,7 @@ class QuranAudioService : Service() {
     private var reciter = ""
     private var surah = ""
     private var paused = false
+    private var prepared = false
     private var generation = 0
 
     override fun onCreate() {
@@ -55,6 +56,7 @@ class QuranAudioService : Service() {
         if (token != generation || index !in urls.indices) return
         val media = MediaPlayer()
         player = media
+        prepared = false
         try {
             media.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
             media.setAudioAttributes(AudioAttributes.Builder()
@@ -64,6 +66,7 @@ class QuranAudioService : Service() {
             media.setDataSource(urls[index])
             media.setOnPreparedListener {
                 if (token != generation) { it.release(); return@setOnPreparedListener }
+                prepared = true
                 if (!paused) it.start()
                 updateNotification(if (paused) "Duraklatıldı" else "Ayet ${index + 1} / ${urls.size}")
             }
@@ -86,6 +89,11 @@ class QuranAudioService : Service() {
     private fun togglePlayback() {
         val active = player ?: return
         try {
+            if (!prepared) {
+                paused = !paused
+                updateNotification(if (paused) "Duraklatıldı" else "Hazırlanıyor…")
+                return
+            }
             if (active.isPlaying) {
                 active.pause()
                 paused = true
@@ -104,6 +112,7 @@ class QuranAudioService : Service() {
         urls.clear()
         index = 0
         paused = false
+        prepared = false
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -111,6 +120,7 @@ class QuranAudioService : Service() {
     private fun releasePlayer() {
         val old = player
         player = null
+        prepared = false
         runCatching { old?.setOnCompletionListener(null); old?.setOnErrorListener(null); old?.release() }
     }
 
