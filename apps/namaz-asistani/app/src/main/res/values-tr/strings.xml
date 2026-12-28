@@ -55,7 +55,12 @@
     <string name="method_north_america">Kuzey Amerika (ISNA)</string>
     <string name="madhab_hanafi">Hanefi — geç ikindi</string>
     <string name="madhab_shafi">Şafii — erken ikindi</string>
-    <string name="prayer_fajr">İmsak</string>
+    <string name="prayer_fajr">Sabah</string>
+    <string name="prayer_arabic_fajr">Fajr</string>
+    <string name="prayer_arabic_dhuhr">Dhuhr</string>
+    <string name="prayer_arabic_asr">Asr</string>
+    <string name="prayer_arabic_maghrib">Maghrib</string>
+    <string name="prayer_arabic_isha">Isha</string>
     <string name="prayer_dhuhr">Öğle</string>
     <string name="prayer_asr">İkindi</string>
     <string name="prayer_maghrib">Akşam</string>
@@ -64,6 +69,9 @@
     <string name="voice_prayer_phrase">%1$s vakti girdi. Namazını kılmayı unutma.</string>
     <string name="voice_reminder_phrase">%1$s namazına %2$d dakika kaldı.</string>
     <string name="notification_channel_alerts">Namaz hatırlatmaları</string>
+    <string name="notification_channel_schedule">Namaz vakitleri</string>
+    <string name="notification_schedule_title">Günlük namaz vakitleri</string>
+    <string name="notification_schedule_subtitle">Canlı geri sayım • Vakti giren namaz altın renkle vurgulanır</string>
     <string name="notification_channel_service">Namaz ses servisi</string>
     <string name="notification_title">Namaz vakti</string>
     <string name="preparation_title">Namaza hazırlık vakti</string>
