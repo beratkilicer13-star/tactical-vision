@@ -253,7 +253,7 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         val metrics = resources.displayMetrics
         val screenWidth = metrics.widthPixels.coerceAtLeast(1)
         val screenHeight = metrics.heightPixels.coerceAtLeast(1)
-        val captureWidth = screenWidth.coerceAtMost(480).coerceAtLeast(240)
+        val captureWidth = screenWidth.coerceAtMost(720).coerceAtLeast(360)
         val captureHeight = (screenHeight.toFloat() * captureWidth / screenWidth).toInt().coerceAtLeast(240)
 
         imageReader = ImageReader.newInstance(captureWidth, captureHeight, PixelFormat.RGBA_8888, 3)
