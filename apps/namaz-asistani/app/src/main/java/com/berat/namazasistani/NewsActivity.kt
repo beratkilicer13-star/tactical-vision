@@ -192,10 +192,10 @@ class NewsActivity : Activity() {
             textSize = 11f
             setTextColor(0xFF687A7D.toInt())
         })
-        if (item.description.isNotBlank()) card.addView(TextView(this).apply {
-            text = item.description.take(420)
-            textSize = 14f
-            setTextColor(0xFF18313B.toInt())
+        card.addView(TextView(this).apply {
+            text = "Kaynak: Diyanet Haber"
+            textSize = 12f
+            setTextColor(0xFF687A7D.toInt())
             setPadding(0, dp(6), 0, dp(6))
         })
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
