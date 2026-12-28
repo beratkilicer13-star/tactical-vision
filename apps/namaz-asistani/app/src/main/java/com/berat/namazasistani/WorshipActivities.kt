@@ -14,11 +14,11 @@ import android.widget.ArrayAdapter
 import android.widget.TextView
 import android.widget.Toast
 
-private const val BG = 0xFFF5F1E8.toInt()
-private const val CARD = 0xFFFFFCF5.toInt()
-private const val INK = 0xFF18313B.toInt()
-private const val GOLD = 0xFFE5B85C.toInt()
-private const val MUTED = 0xFF687A7D.toInt()
+private const val BG = 0xFF101613.toInt()
+private const val CARD = 0xFF1B241F.toInt()
+private const val INK = 0xFFE7EDE8.toInt()
+private const val GOLD = 0xFF83A98F.toInt()
+private const val MUTED = 0xFF9AA89F.toInt()
 
 private fun Activity.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 private fun Activity.label(text: String, size: Float, color: Int, bold: Boolean = false) =
@@ -39,6 +39,9 @@ private fun Activity.actionButton(text: String, action: () -> Unit) =
         setOnClickListener { action() }
     }
 private fun Activity.rootColumn(): LinearLayout = LinearLayout(this).apply {
+    window.statusBarColor = BG
+    window.navigationBarColor = BG
+    window.decorView.systemUiVisibility = 0
     orientation = LinearLayout.VERTICAL
     setPadding(dp(18), dp(18), dp(18), dp(24))
     setBackgroundColor(BG)
