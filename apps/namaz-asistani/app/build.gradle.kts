@@ -1,6 +1,35 @@
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Fetch the openly licensed recording at build time and verify it before packaging.
+val downloadAdhan by tasks.registering {
+    val audioFile = layout.projectDirectory.file("src/main/res/raw/adhan.ogg")
+    outputs.file(audioFile)
+    doLast {
+        val target = audioFile.asFile
+        target.parentFile.mkdirs()
+        if (!target.exists()) {
+            URL("https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg")
+                .openStream().use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+        }
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest(target.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(digest == "a1fa4fd942401922c5c3301816384aae86956522") {
+            "Adhan audio checksum mismatch; refusing to package an unverified recording."
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(downloadAdhan)
 }
 
 android {
