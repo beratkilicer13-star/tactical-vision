@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         R.string.method_qatar, R.string.method_kuwait, R.string.method_moonsight,
         R.string.method_singapore, R.string.method_north_america
     )
-    private val reminderValues = listOf(0, 5, 10, 15)
+    private val reminderValues = listOf(0, 5, 10, 15, 30, 45, 60)
 
     private val countdownTicker = object : Runnable {
         override fun run() {
@@ -216,7 +216,10 @@ class MainActivity : Activity() {
             getString(R.string.reminder_none),
             getString(R.string.reminder_minutes, 5),
             getString(R.string.reminder_minutes, 10),
-            getString(R.string.reminder_minutes, 15)
+            getString(R.string.reminder_minutes, 15),
+            getString(R.string.reminder_minutes, 30),
+            getString(R.string.reminder_minutes, 45),
+            getString(R.string.reminder_minutes, 60)
         ))
         reminderSpinner.setSelection(reminderValues.indexOf(prefs.getInt("reminder_minutes", 0)).coerceAtLeast(0))
         reminderSpinner.onItemSelectedListener = itemSelected { position ->
