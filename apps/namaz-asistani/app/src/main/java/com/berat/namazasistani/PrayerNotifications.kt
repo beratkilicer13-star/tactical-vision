@@ -80,6 +80,12 @@ object PrayerNotifications {
             Intent(context, QuranReaderActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val recitationIntent = PendingIntent.getActivity(
+            context,
+            notificationId + 3,
+            Intent(context, QuranReaderActivity::class.java).putExtra("auto_play_recitation", true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.preparation_title))
@@ -90,6 +96,7 @@ object PrayerNotifications {
             .setContentIntent(contentIntent)
             .addAction(R.drawable.ic_notification, context.getString(R.string.action_tasbih), tasbihIntent)
             .addAction(R.drawable.ic_notification, context.getString(R.string.action_quran), quranIntent)
+            .addAction(R.drawable.ic_notification, context.getString(R.string.action_listen), recitationIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_MAX)
