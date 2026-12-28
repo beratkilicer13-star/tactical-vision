@@ -8,7 +8,7 @@
     <string name="next_prayer">NEXT PRAYER</string>
     <string name="no_upcoming">No upcoming prayer found</string>
     <string name="remaining_format">Remaining %1$s</string>
-    <string name="today_schedule">TODAY'S PRAYER TIMES</string>
+    <string name="today_schedule">TODAY’S PRAYER TIMES</string>
     <string name="settings_title">SETTINGS</string>
     <string name="calculation_method">Calculation method</string>
     <string name="madhab">Asr calculation</string>
@@ -50,7 +50,7 @@
     <string name="method_singapore">Singapore</string>
     <string name="method_north_america">North America (ISNA)</string>
     <string name="madhab_hanafi">Hanafi — later Asr</string>
-    <string name="madhab_shafi">Shafi'i — earlier Asr</string>
+    <string name="madhab_shafi">Shafi’i — earlier Asr</string>
     <string name="prayer_fajr">Fajr</string>
     <string name="prayer_dhuhr">Dhuhr</string>
     <string name="prayer_asr">Asr</string>
