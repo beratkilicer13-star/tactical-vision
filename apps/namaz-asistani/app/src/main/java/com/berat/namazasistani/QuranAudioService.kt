@@ -10,6 +10,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 
 class QuranAudioService : Service() {
@@ -55,6 +56,7 @@ class QuranAudioService : Service() {
         val media = MediaPlayer()
         player = media
         try {
+            media.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
             media.setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
