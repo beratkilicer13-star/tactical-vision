@@ -15,7 +15,11 @@ val downloadAdhan by tasks.registering {
         target.parentFile.mkdirs()
         if (!target.exists()) {
             URL("https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg")
-                .openStream().use { input ->
+                .openConnection().apply {
+                    setRequestProperty("User-Agent", "NamazAsistani/1.0 (https://github.com/beratkilicer13-star/tactical-vision)")
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                }.getInputStream().use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
                 }
         }
