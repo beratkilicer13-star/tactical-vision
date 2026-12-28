@@ -1,16 +1,16 @@
 # Namaz Asistanı / Prayer Voice
 
-Offline-first Android prayer-time companion with scheduled spoken reminders. No account, advertisements, analytics SDK, or app server.
+Offline-first Android prayer-time and worship companion. Prayer calculation, alarms, dhikr, Asma al-Husna and cached Qur’an reading work on-device; retrieving new Qur’an chapters and streaming recitation require internet. No account, advertisements, analytics SDK, or app server.
 
 ## Features
 - On-device calculation of Fajr, Dhuhr, Asr, Maghrib, and Isha.
 - GPS/current location or manually entered coordinates.
 - Multiple calculation methods and Hanafi/Shafi'i Asr calculation.
-- Per-prayer switches, global voice control, test-voice action, and optional 5/10/15-minute reminders.
+- Per-prayer switches, global voice control, test-adhan action, and optional 5/10/15/30/45/60-minute preparation reminders with direct Qur’an and dhikr notification actions.
 - Seven-day rolling schedule; recalculates after reboot, app update, clock/time-zone change, locale change, and exact-alarm permission changes.
 - Turkish and English interface; a bundled, offline 2 min 34 sec adhan recording plays at prayer time. Optional pre-prayer reminders continue to use device text-to-speech.
 - **Play adhan** test action to preview the actual recording.
-- Works offline after a location has been saved.
+- Persistent dhikr counter and a cited 99-name list with short Turkish meanings.\n- Selected Qur’an surah reading in Uthmani Arabic and Turkish Diyanet translation, surah audio streaming, and a 114-surah bulk download for offline text/translation.\n- A small selection of hadith meanings with collection references and direct source links.\n- Prayer times, saved worship tools and downloaded Qur’an text work offline; streaming recitation and first-time content downloads require internet.
 
 ## Build
 Requirements: JDK 17, Android SDK Platform 36, Build Tools 36.0.0, Gradle 8.13.
@@ -39,7 +39,7 @@ Prayer times vary by calculation method and local authority. The Turkey-style op
 The app currently uses the device time zone. For correct results, enable automatic date, time, and time-zone settings when using current location.
 
 ## Privacy
-The app requests location only to calculate prayer times. Saved coordinates and preferences remain in private app storage. It does not declare Android's Internet permission and does not transmit location or usage data. See [PRIVACY.md](PRIVACY.md).
+The app requests location only to calculate prayer times. Qur’an chapter text and the Turkish translation are retrieved from AlQuran Cloud and cached on-device; audio is streamed from its CDN. Saved coordinates and preferences remain in private app storage and are not transmitted. See [PRIVACY.md](PRIVACY.md).
 
 ## Distribution
 The workflow currently produces a debug-signed APK for testing, not a Play Store production release. Public store distribution requires a production signing key controlled by the publisher, a signed Android App Bundle, store listing assets, a completed Data safety declaration, and review against current Play policies. Never commit signing keys or passwords to this repository.
@@ -49,3 +49,13 @@ The bundled `Beautiful_adhan.ogg` recording is by Adam-synagda and is dedicated 
 
 ## Third-party component
 Prayer calculations are provided by [Adhan Java](https://github.com/batoulapps/adhan-kotlin/tree/java), version 1.2.1, under the MIT license. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Qur’an content and attribution
+- Arabic Uthmani text is requested from AlQuran Cloud's API. The API documents endpoints for all 114 surahs, editions, and audio editions: https://alquran.cloud/api
+- Turkish translation edition identifier: `tr.diyanet`. It is displayed as supplied by the API; no changes are made to verse wording in the app.
+- Audio surah stream: AlQuran Cloud CDN, Mishary Alafasy edition (`ar.alafasy`).
+- Tanzil text notice and conditions: https://tanzil.net/docs/Text_License. Tanzil's Uthmani text carries CC BY 3.0, must be reproduced verbatim, and requires attribution and a link to Tanzil.
+- The Diyanet translation's permission for a commercial app has not been independently verified. Obtain confirmation/approval for public commercial distribution before publishing a monetized release. The current debug APK is a development build, not a production publication.
+
+## Religious content
+The 99 names list and short explanations are based on the High Board of Religious Affairs publication *Fatwas of High Board of Religious Affairs* (2022), pp. 55–57. Hadith cards provide paraphrased Turkish meanings, collection references and source links; they are a small selection, not an exhaustive hadith database.
