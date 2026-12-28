@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -29,6 +30,8 @@ import android.content.pm.ServiceInfo
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
+import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.abs
 
 class OverlayService : Service(), TextToSpeech.OnInitListener {
@@ -69,6 +72,9 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
     @Volatile private var analysisEnabled = true
     @Volatile private var shuttingDown = false
     @Volatile private var lastAnalysisAtMs = 0L
+    @Volatile private var lastSnapshotAtMs = 0L
+    @Volatile private var latestFrameFile: File? = null
+    @Volatile private var gemmaAnalyzing = false
 
     override fun onCreate() {
         super.onCreate()
@@ -174,6 +180,44 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         } ?: run {
             voiceLabel?.text = "YANIT"
             speak(buildCoachReply(question))
+        }
+    }
+
+    private fun saveFrameSnapshot(image: android.media.Image) {
+        runCatching {
+            val plane = image.planes.firstOrNull() ?: return
+            val width = image.width
+            val height = image.height
+            val rowStride = plane.rowStride
+            val pixelStride = plane.pixelStride
+            val buffer = plane.buffer
+            val pixels = IntArray(width * height)
+            for (y in 0 until height) {
+                val rowOffset = y * rowStride
+                for (x in 0 until width) {
+                    val offset = rowOffset + x * pixelStride
+                    val red = buffer.get(offset).toInt() and 0xFF
+                    val green = buffer.get(offset + 1).toInt() and 0xFF
+                    val blue = buffer.get(offset + 2).toInt() and 0xFF
+                    pixels[y * width + x] = (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
+                }
+            }
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+            val target = File(cacheDir, "gemma_latest_frame.jpg")
+            val temporary = File(cacheDir, "gemma_latest_frame.tmp")
+            FileOutputStream(temporary).use { output ->
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 76, output)) {
+                    "Ekran görüntüsü JPEG olarak kaydedilemedi"
+                }
+                output.flush()
+            }
+            bitmap.recycle()
+            if (target.exists()) target.delete()
+            check(temporary.renameTo(target)) { "Geçici ekran görüntüsü taşınamadı" }
+            latestFrameFile = target
+        }.onFailure {
+            android.util.Log.w("TacticalVision", "Gemma frame snapshot skipped", it)
         }
     }
 
@@ -293,6 +337,10 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
                 val now = System.currentTimeMillis()
                 if (image != null && analysisEnabled && !shuttingDown && now - lastAnalysisAtMs >= 70L) {
                     lastAnalysisAtMs = now
+                    if (now - lastSnapshotAtMs >= 1800L && !gemmaAnalyzing) {
+                        saveFrameSnapshot(image)
+                        lastSnapshotAtMs = now
+                    }
                     val frameStartedAt = now
                     val motionStatus = motionAnalyzer.analyze(image)
                     latestMotion = motionStatus
@@ -504,6 +552,9 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
         runCatching { gemmaLocalEngine?.close() }
         gemmaLocalEngine = null
         latestGameText = null
+        latestFrameFile?.delete()
+        latestFrameFile = null
+        gemmaAnalyzing = false
         latestMotion = null
         latestScene = null
         latestMetrics = null
