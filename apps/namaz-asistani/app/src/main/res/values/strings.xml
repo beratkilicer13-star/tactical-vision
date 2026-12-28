@@ -56,6 +56,11 @@
     <string name="madhab_hanafi">Hanafi — later Asr</string>
     <string name="madhab_shafi">Shafi’i — earlier Asr</string>
     <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_arabic_fajr">Fajr</string>
+    <string name="prayer_arabic_dhuhr">Dhuhr</string>
+    <string name="prayer_arabic_asr">Asr</string>
+    <string name="prayer_arabic_maghrib">Maghrib</string>
+    <string name="prayer_arabic_isha">Isha</string>
     <string name="prayer_dhuhr">Dhuhr</string>
     <string name="prayer_asr">Asr</string>
     <string name="prayer_maghrib">Maghrib</string>
@@ -64,6 +69,9 @@
     <string name="voice_prayer_phrase">It is time for %1$s prayer. Do not forget your prayer.</string>
     <string name="voice_reminder_phrase">%1$s prayer will begin in %2$d minutes.</string>
     <string name="notification_channel_alerts">Prayer reminders</string>
+    <string name="notification_channel_schedule">Prayer schedule</string>
+    <string name="notification_schedule_title">Daily prayer times</string>
+    <string name="notification_schedule_subtitle">Live countdown • Current prayer highlighted in gold</string>
     <string name="notification_channel_service">Prayer voice service</string>
     <string name="notification_title">Prayer time</string>
     <string name="preparation_title">Time to prepare for prayer</string>
