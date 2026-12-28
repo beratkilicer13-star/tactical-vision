@@ -2,6 +2,7 @@ package com.berat.namazasistani
 
 import android.app.Service
 import android.content.Intent
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
 import android.speech.tts.TextToSpeech
@@ -11,6 +12,7 @@ import java.util.Locale
 
 class SpeechService : Service(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
+    private var adhanPlayer: MediaPlayer? = null
     private var ready = false
     private var currentText = ""
     private var latestStartId = 0
@@ -18,12 +20,15 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
     override fun onCreate() {
         super.onCreate()
         PrayerNotifications.createChannels(this)
-        tts = TextToSpeech(this, this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         latestStartId = startId
         currentText = buildPhrase(intent)
+        val isReminder = intent?.getBooleanExtra("is_reminder", false) == true
+        val isTestAdhan = intent?.getBooleanExtra("test_adhan", false) == true
+        val shouldPlayAdhan = isTestAdhan ||
+            (intent?.getStringExtra("prayer_key") != null && !isReminder)
         val notificationText = currentText.ifBlank { getString(R.string.service_speaking) }
 
         try {
@@ -43,11 +48,18 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
             return START_NOT_STICKY
         }
 
-        if (ready) speakCurrent()
+        if (shouldPlayAdhan) {
+            playAdhan(startId)
+        } else {
+            tts = TextToSpeech(this, this)
+        }
         return START_NOT_STICKY
     }
 
     private fun buildPhrase(intent: Intent?): String {
+        if (intent?.getBooleanExtra("test_adhan", false) == true) {
+            return getString(R.string.service_playing_adhan)
+        }
         if (intent?.getBooleanExtra("test_voice", false) == true) {
             return getString(R.string.voice_test_phrase)
         }
@@ -59,6 +71,37 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
         } else {
             getString(R.string.voice_prayer_phrase, name)
         }
+    }
+
+    private fun playAdhan(startId: Int) {
+        try {
+            val player = MediaPlayer.create(this, R.raw.adhan)
+            if (player == null) {
+                Log.e(TAG, "Bundled adhan audio could not be opened")
+                startSpeechFallback()
+                return
+            }
+            adhanPlayer = player
+            player.setOnCompletionListener {
+                releaseAdhanPlayer()
+                stopSelfResult(startId)
+            }
+            player.setOnErrorListener { _, what, extra ->
+                Log.e(TAG, "Adhan playback error: $what/$extra")
+                releaseAdhanPlayer()
+                startSpeechFallback()
+                true
+            }
+            player.start()
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not play bundled adhan", error)
+            releaseAdhanPlayer()
+            startSpeechFallback()
+        }
+    }
+
+    private fun startSpeechFallback() {
+        if (tts == null) tts = TextToSpeech(this, this)
     }
 
     override fun onInit(status: Int) {
@@ -137,8 +180,16 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun releaseAdhanPlayer() {
+        adhanPlayer?.setOnCompletionListener(null)
+        adhanPlayer?.setOnErrorListener(null)
+        adhanPlayer?.release()
+        adhanPlayer = null
+    }
+
     @Suppress("DEPRECATION")
     override fun onDestroy() {
+        releaseAdhanPlayer()
         tts?.stop()
         tts?.shutdown()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
