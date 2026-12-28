@@ -152,7 +152,13 @@ class OverlayService : Service(), TextToSpeech.OnInitListener {
             local.initialize { initResult ->
                 if (!voiceEnabled || shuttingDown) return@initialize
                 if (initResult.isSuccess) {
-                    local.send(question + "\\n\\nCanlı oyun bağlamı:\\n" + buildLiveContext()) { result ->
+                    gemmaAnalyzing = true
+                    val image = latestFrameFile
+                    val prompt = "Ekteki güncel PUBG ekran görüntüsünü analiz et. Yalnızca görüntüde açıkça seçilebilen " +
+                        "bilgileri söyle; görünmeyen oyuncu veya nesne konumu tahmin etme. Soruyu yanıtla: $question\n\n" +
+                        "Canlı ölçümler:\n" + buildLiveContext()
+                    local.send(prompt, image) { result ->
+                        gemmaAnalyzing = false
                         if (!voiceEnabled || shuttingDown) return@send
                         val answer = result.getOrElse {
                             "Yerel Gemma hatası: ${it.message ?: "bilinmeyen hata"}."
