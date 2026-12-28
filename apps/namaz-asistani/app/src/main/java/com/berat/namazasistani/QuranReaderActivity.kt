@@ -40,6 +40,7 @@ class QuranReaderActivity : Activity() {
     private var player: MediaPlayer? = null
     private var audioLoading = false
     private var backgroundPlaybackRequested = false
+    private var backgroundPlaybackPaused = false
     private lateinit var readerScroll: ScrollView
     private var pendingVerse = 0
     private var audioUrls: List<String> = emptyList()
@@ -386,8 +387,10 @@ class QuranReaderActivity : Activity() {
     private fun playSurah() {
         if (audioLoading) return
         if (backgroundPlaybackRequested) {
+            backgroundPlaybackPaused = !backgroundPlaybackPaused
             startService(Intent(this, QuranAudioService::class.java).setAction(QuranAudioService.ACTION_TOGGLE))
-            status.text = "Arka plan tilavetini bildirimden kontrol edebilirsin."
+            audioButton.text = if (backgroundPlaybackPaused) "Devam et" else "Duraklat"
+            status.text = if (backgroundPlaybackPaused) "Tilavet duraklatıldı." else "Tilavet sürüyor."
             return
         }
         val existing = player
@@ -469,7 +472,8 @@ class QuranReaderActivity : Activity() {
             startForegroundService(intent)
             backgroundPlaybackRequested = true
             audioButton.isEnabled = true
-            audioButton.text = "Duraklat / Devam"
+            audioButton.text = "Duraklat"
+            backgroundPlaybackPaused = false
             status.text = "Arka planda çalıyor: ${reciterName(edition)} • ${surahNames[surah - 1]}. Bildirimden duraklatabilirsin."
         } catch (error: Exception) {
             backgroundPlaybackRequested = false
@@ -481,6 +485,7 @@ class QuranReaderActivity : Activity() {
     private fun stopAudio() {
         playbackGeneration++
         backgroundPlaybackRequested = false
+        backgroundPlaybackPaused = false
         runCatching { startService(Intent(this, QuranAudioService::class.java).setAction(QuranAudioService.ACTION_STOP)) }
         audioLoading = false
         audioUrls = emptyList()
