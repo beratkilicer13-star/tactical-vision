@@ -20,6 +20,7 @@
         <activity android:name=".WorshipHubActivity" android:exported="false" />
         <activity android:name=".TasbihActivity" android:exported="false" />
         <activity android:name=".NamesActivity" android:exported="false" />
+        <activity android:name=".HadithActivity" android:exported="false" />
         <activity android:name=".QuranReaderActivity" android:exported="false" />
 
         <activity
