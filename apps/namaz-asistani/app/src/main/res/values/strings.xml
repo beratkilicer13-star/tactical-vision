@@ -15,6 +15,8 @@
     <string name="reminder_before">Reminder before prayer</string>
     <string name="reminder_none">Off</string>
     <string name="reminder_minutes">%1$d minutes before</string>
+    <string name="reminder_prepare_title">Prepare for prayer</string>
+    <string name="reminder_prepare_message">%1$s prayer is in %2$d minutes. Take time to prepare.</string>
     <string name="voice_enabled">Spoken reminders enabled</string>
     <string name="use_location">Use my location</string>
     <string name="manual_location">Enter coordinates</string>
