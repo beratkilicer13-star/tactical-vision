@@ -48,11 +48,16 @@ class MainActivity : Activity() {
     private lateinit var countdown: TextView
     private lateinit var prayerRows: LinearLayout
     private var nextPrayerDate: Date? = null
+    private val prayerCountdownViews = mutableListOf<Pair<TextView, Date>>()
 
     private val prayerKeys = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
     private val prayerNameResources = listOf(
         R.string.prayer_fajr, R.string.prayer_dhuhr, R.string.prayer_asr,
         R.string.prayer_maghrib, R.string.prayer_isha
+    )
+    private val arabicPrayerResources = listOf(
+        R.string.prayer_arabic_fajr, R.string.prayer_arabic_dhuhr, R.string.prayer_arabic_asr,
+        R.string.prayer_arabic_maghrib, R.string.prayer_arabic_isha
     )
     private val methodCodes = listOf(
         "MWL", "TURKEY_APPROX", "EGYPT", "KARACHI", "UMM_AL_QURA",
@@ -360,11 +365,18 @@ class MainActivity : Activity() {
         }
 
         prayerRows.removeAllViews()
+        prayerCountdownViews.clear()
+        val now = System.currentTimeMillis()
+        val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+        val tomorrowTimes = runCatching {
+            PrayerCalculator.times(latitude, longitude, tomorrow, method, madhab).associate { it.first to it.second }
+        }.getOrDefault(emptyMap())
+        val activeIndex = todayTimes.indexOfLast { it.second.time <= now }.let { if (it < 0) 4 else it }
         todayTimes.forEachIndexed { index, (key, time) ->
-            prayerRows.addView(prayerRow(getString(prayerNameResources[index]), time))
+            val target = if (time.time > now) time else tomorrowTimes[key] ?: time
+            prayerRows.addView(prayerRow(key, time, target, index == activeIndex))
         }
 
-        val now = System.currentTimeMillis()
         val upcoming = todayTimes.firstOrNull { it.second.time > now } ?: runCatching {
             val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
             PrayerCalculator.times(latitude, longitude, tomorrow, method, madhab).firstOrNull()
@@ -387,26 +399,48 @@ class MainActivity : Activity() {
         updatePermissionStatus()
     }
 
-    private fun prayerRow(name: String, time: Date): View {
+    private fun prayerRow(key: String, time: Date, target: Date, active: Boolean): View {
+        val index = prayerKeys.indexOf(key).coerceAtLeast(0)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(7), dp(4), dp(7))
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = rounded(if (active) COLOR_ACCENT else COLOR_CARD_ALT, dp(12))
         }
-        row.addView(label(name, 16f, COLOR_PRIMARY, true), LinearLayout.LayoutParams(0, dp(42), 1f))
-        row.addView(label(SimpleDateFormat("HH:mm", Locale.getDefault()).format(time), 17f, COLOR_ACCENT, true).apply {
-            gravity = Gravity.CENTER_VERTICAL or Gravity.END
-        }, LinearLayout.LayoutParams(dp(76), dp(42)))
-
-        val wrapper = LinearLayout(this).apply {
+        val names = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(row, wrap())
-            addView(View(this@MainActivity).apply { setBackgroundColor(COLOR_DIVIDER) }, LinearLayout.LayoutParams(-1, dp(1)))
+            gravity = Gravity.CENTER_VERTICAL
         }
-        return wrapper
+        names.addView(label(getString(arabicPrayerResources[index]), 15f, COLOR_PRIMARY, true), wrap())
+        names.addView(label(getString(prayerNameResources[index]), 12f, COLOR_MUTED), margins(-1, -2, top = dp(1)))
+        row.addView(names, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        }
+        details.addView(label(SimpleDateFormat("HH:mm", Locale.getDefault()).format(time), 16f, COLOR_PRIMARY, true).apply {
+            gravity = Gravity.END
+        }, wrap())
+        val remaining = label("", 11f, COLOR_MUTED).apply { gravity = Gravity.END }
+        details.addView(remaining, wrap())
+        prayerCountdownViews.add(remaining to target)
+        row.addView(details, LinearLayout.LayoutParams(dp(112), dp(48)))
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(3), 0, dp(3))
+            addView(row, wrap())
+        }
     }
 
     private fun updateCountdown() {
+        val now = System.currentTimeMillis()
+        prayerCountdownViews.forEach { (view, target) ->
+            val secondsLeft = ((target.time - now).coerceAtLeast(0L)) / 1000L
+            val hoursLeft = secondsLeft / 3600L
+            val minutesLeft = (secondsLeft % 3600L) / 60L
+            val secondsPart = secondsLeft % 60L
+            view.text = String.format(Locale.getDefault(), "%02d:%02d:%02d", hoursLeft, minutesLeft, secondsPart)
+        }
         val target = nextPrayerDate ?: return
         val difference = target.time - System.currentTimeMillis()
         if (difference <= 0L) {
