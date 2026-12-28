@@ -23,6 +23,14 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            releaseAdhanPlayer()
+            tts?.stop()
+            stopSelfResult(startId)
+            return START_NOT_STICKY
+        }
+        // A second tap or duplicated alarm must never start another adhan over the current one.
+        if (adhanPlayer?.isPlaying == true) return START_NOT_STICKY
         latestStartId = startId
         currentText = buildPhrase(intent)
         val isReminder = intent?.getBooleanExtra("is_reminder", false) == true
@@ -82,6 +90,15 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
                 return
             }
             adhanPlayer = player
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                player.setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+            }
+            player.setVolume(1.0f, 1.0f)
             player.setOnCompletionListener {
                 releaseAdhanPlayer()
                 stopSelfResult(startId)
@@ -203,6 +220,7 @@ class SpeechService : Service(), TextToSpeech.OnInitListener {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        const val ACTION_STOP = "com.berat.namazasistani.action.STOP_ADHAN"
         private const val TAG = "NamazAsistani"
         private const val NOTIFICATION_ID = 701
     }
