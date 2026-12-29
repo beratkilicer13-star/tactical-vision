@@ -124,15 +124,10 @@ class QuranAudioService : Service() {
             } catch (_: Exception) {
                 handler.post {
                     if (token != generation || !playWholeQuran) return@post
-                    if (surahRetries < MAX_RETRIES) {
-                        surahRetries++
-                        updateNotification("Bağlantı yenileniyor ($surahRetries/$MAX_RETRIES)…")
-                        handler.postDelayed({ loadWholeQuranSurah(token) }, RETRY_DELAY_MS * surahRetries)
-                    } else {
-                        surahRetries = 0
-                        currentSurahNumber++
-                        if (currentSurahNumber <= 114) loadWholeQuranSurah(token) else stopPlayback()
-                    }
+                    surahRetries++
+                    val delay = retryDelay(surahRetries)
+                    updateNotification("Sure bağlantısı bekleniyor • tekrar $surahRetries")
+                    handler.postDelayed({ loadWholeQuranSurah(token) }, delay)
                 }
             }
         }
@@ -176,15 +171,10 @@ class QuranAudioService : Service() {
     private fun retryCurrentTrack(token: Int) {
         if (token != generation) return
         releasePlayer()
-        if (trackRetries < MAX_RETRIES) {
-            trackRetries++
-            updateNotification("Ses bağlantısı yenileniyor (" + trackRetries + "/" + MAX_RETRIES + ")…")
-            handler.postDelayed({ playCurrent(token) }, RETRY_DELAY_MS * trackRetries)
-        } else {
-            trackRetries = 0
-            index++
-            advanceOrContinue(token)
-        }
+        trackRetries++
+        val delay = retryDelay(trackRetries)
+        updateNotification("Ayet bağlantısı bekleniyor • tekrar $trackRetries")
+        handler.postDelayed({ playCurrent(token) }, delay)
     }
 
     private fun advanceOrContinue(token: Int) {
@@ -300,7 +290,8 @@ class QuranAudioService : Service() {
         const val EXTRA_SURAH = "surah_name"
         private const val CHANNEL = "quran_background_audio"
         private const val NOTIFICATION_ID = 7401
-        private const val MAX_RETRIES = 3
         private const val RETRY_DELAY_MS = 1200L
+        private fun retryDelay(attempt: Int): Long =
+            (RETRY_DELAY_MS * (1L shl attempt.coerceIn(0, 5))).coerceAtMost(30_000L)
     }
 }
