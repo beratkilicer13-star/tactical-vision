@@ -72,7 +72,7 @@ object PrayerNotifications {
         val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         val latitude = prefs.getString("latitude", null)?.toDoubleOrNull() ?: return
         val longitude = prefs.getString("longitude", null)?.toDoubleOrNull() ?: return
-        val method = prefs.getString("method", "MWL") ?: "MWL"
+        val method = prefs.getString("method", "TURKEY") ?: "MWL"
         val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
         val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
         val tomorrowTimes = runCatching {
@@ -130,12 +130,12 @@ object PrayerNotifications {
 
     @Suppress("DEPRECATION")
     fun vibrateForAdhan(context: Context) {
-        val pattern = longArrayOf(0, 900, 220, 900, 220, 1200)
+        val pattern = longArrayOf(0, 3600, 220, 3600, 220, 4800)
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val manager = context.getSystemService(android.os.VibratorManager::class.java)
                 manager.defaultVibrator.vibrate(
-                    android.os.VibrationEffect.createWaveform(pattern, -1)
+                    android.os.VibrationEffect.createWaveform(pattern, intArrayOf(0, 255, 0, 255, 0, 255), -1)
                 )
             } else {
                 val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
