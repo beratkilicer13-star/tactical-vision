@@ -20,7 +20,8 @@ object DiyanetPrayerRepository {
     private const val KEY_URL = "diyanet_page_url"
     private const val KEY_NAME = "diyanet_district_name"
     private const val KEY_CACHE = "diyanet_year_cache"
-    private const val VAN_URL = "https://namazvakitleri.diyanet.gov.tr/tr-TR/9930/van-icin-namaz-vakti"
+    private const val HOME_URL = "https://namazvakitleri.diyanet.gov.tr/tr-TR"
+    private const val DEFAULT_URL = "https://namazvakitleri.diyanet.gov.tr/tr-TR/9930/van-icin-namaz-vakti"
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val tr = Locale("tr", "TR")
@@ -31,25 +32,51 @@ object DiyanetPrayerRepository {
 
     private fun selectedUrl(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_URL, VAN_URL) ?: VAN_URL
+            .getString(KEY_URL, DEFAULT_URL) ?: DEFAULT_URL
 
-    fun chooseDistricts(callback: (List<District>?, String?) -> Unit) {
+    fun chooseCities(callback: (List<District>?, String?) -> Unit) {
         io.execute {
             try {
-                val doc = Jsoup.connect(VAN_URL).userAgent("Mozilla/5.0 NamazAsistani/1.0")
-                    .timeout(20000).get()
+                val doc = Jsoup.connect(HOME_URL).userAgent("Mozilla/5.0 NamazAsistani/1.0")
+                    .timeout(25000).get()
                 val found = linkedMapOf<String, District>()
-                found["9930"] = District("VAN (MERKEZ)", VAN_URL)
+                doc.select("select option").forEach { option ->
+                    val id = option.attr("value").trim()
+                    val name = option.text().trim()
+                    if (id.matches(Regex("\\d{2,6}")) && name.isNotBlank() &&
+                        !name.contains("seç", true) && !name.contains("ülke", true)
+                    ) {
+                        val url = "https://namazvakitleri.diyanet.gov.tr/tr-TR/$id"
+                        found[id] = District(name, url)
+                    }
+                }
+                if (found.isEmpty()) error("Diyanet il listesi okunamadı")
+                main.post { callback(found.values.sortedBy { it.name.lowercase(tr) }, null) }
+            } catch (e: Exception) {
+                main.post { callback(null, e.localizedMessage ?: "Diyanet il listesi alınamadı") }
+            }
+        }
+    }
+
+    fun chooseDistricts(city: District, callback: (List<District>?, String?) -> Unit) {
+        io.execute {
+            try {
+                val doc = Jsoup.connect(city.url).userAgent("Mozilla/5.0 NamazAsistani/1.0")
+                    .timeout(25000).get()
+                val found = linkedMapOf<String, District>()
+                val cityId = Regex("/tr-TR/(\\d+)").find(city.url)?.groupValues?.get(1)
+                if (cityId != null) found[cityId] = city
                 doc.select("a[href]").forEach { a ->
                     val href = a.absUrl("href")
-                    val match = Regex("/tr-TR/(\\d+)/[^/]+").find(href) ?: return@forEach
+                    val match = Regex("/tr-TR/(\\d+)(?:/|$)").find(href) ?: return@forEach
                     val label = a.text().trim()
                     if (label.contains("Namaz Vakitleri", true)) {
                         val name = label.replace(Regex("\\s*Namaz Vakitleri.*", RegexOption.IGNORE_CASE), "").trim()
                         if (name.isNotBlank()) found[match.groupValues[1]] = District(name, href)
                     }
                 }
-                main.post { callback(found.values.toList(), null) }
+                if (found.isEmpty()) error("Bu il için ilçe listesi bulunamadı")
+                main.post { callback(found.values.sortedBy { it.name.lowercase(tr) }, null) }
             } catch (e: Exception) {
                 main.post { callback(null, e.localizedMessage ?: "Diyanet ilçe listesi alınamadı") }
             }
