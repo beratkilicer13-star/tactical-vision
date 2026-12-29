@@ -39,16 +39,19 @@ object DiyanetPrayerRepository {
             try {
                 val doc = Jsoup.connect(HOME_URL).userAgent("Mozilla/5.0 NamazAsistani/1.0")
                     .timeout(25000).get()
+                val cityOptions = doc.select("select").map { select ->
+                    select.select("option").mapNotNull { option ->
+                        val id = option.attr("value").trim()
+                        val name = option.text().trim()
+                        if (id.matches(Regex("\\d{2,6}")) && name.isNotBlank() &&
+                            !name.contains("seç", true) && !name.contains("ülke", true)
+                        ) id to name else null
+                    }.distinctBy { it.first }
+                }.maxByOrNull { it.size }.orEmpty()
                 val found = linkedMapOf<String, District>()
-                doc.select("select option").forEach { option ->
-                    val id = option.attr("value").trim()
-                    val name = option.text().trim()
-                    if (id.matches(Regex("\\d{2,6}")) && name.isNotBlank() &&
-                        !name.contains("seç", true) && !name.contains("ülke", true)
-                    ) {
-                        val url = "https://namazvakitleri.diyanet.gov.tr/tr-TR/$id"
-                        found[id] = District(name, url)
-                    }
+                cityOptions.forEach { (id, name) ->
+                    val url = "https://namazvakitleri.diyanet.gov.tr/tr-TR/$id"
+                    found[id] = District(name, url)
                 }
                 if (found.isEmpty()) error("Diyanet il listesi okunamadı")
                 main.post { callback(found.values.sortedBy { it.name.lowercase(tr) }, null) }
