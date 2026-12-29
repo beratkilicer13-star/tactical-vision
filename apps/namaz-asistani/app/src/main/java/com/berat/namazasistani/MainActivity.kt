@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         content.addView(timesCard, margins(-1, -2, bottom = dp(18)))
 
         content.addView(
-            primaryButton("Diyanet ilçe seç") { showDiyanetDistrictPicker() },
+            primaryButton("Diyanet il ve ilçe seç") { showDiyanetDistrictPicker() },
             margins(-1, dp(52), bottom = dp(10))
         )
 
@@ -209,7 +209,7 @@ class MainActivity : Activity() {
             margins(-1, -2, bottom = dp(8))
         )
         settings.addView(
-            secondaryButton("İlçe değiştir") { showDiyanetDistrictPicker() },
+            secondaryButton("İl / ilçe değiştir") { showDiyanetDistrictPicker() },
             margins(-1, dp(46), bottom = dp(8))
         )
 
