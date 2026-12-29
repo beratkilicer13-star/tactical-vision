@@ -18,7 +18,7 @@ import java.util.Date
 import java.util.Locale
 
 object PrayerNotifications {
-    const val ALERT_CHANNEL_ID = "prayer_alerts_v3"
+    const val ALERT_CHANNEL_ID = "prayer_alerts_v4"
     const val SERVICE_CHANNEL_ID = "prayer_voice_service"
     const val SCHEDULE_CHANNEL_ID = "prayer_schedule_status"
     private const val DAILY_SCHEDULE_ID = 7100
@@ -37,7 +37,7 @@ object PrayerNotifications {
             ).apply {
                 description = context.getString(R.string.app_subtitle)
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 850, 250, 850, 250, 1200)
+                vibrationPattern = longArrayOf(0, 3600, 220, 3600, 220, 4800)
                 enableLights(true)
                 lightColor = Color.rgb(131, 169, 143)
                 setSound(
