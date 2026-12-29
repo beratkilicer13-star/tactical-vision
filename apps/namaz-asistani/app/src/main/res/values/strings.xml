@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Prayer Voice</string>
-    <string name="app_title">PRAYER VOICE</string>
-    <string name="app_subtitle">Prayer times and spoken reminders</string>
-    <string name="location_unknown">Location not set</string>
+    <string name="app_title">NAMAZ ASİSTANI</string>
+    <string name="app_subtitle">Diyanet vakitleri • Ezan • Kur’an</string>
+    <string name="location_unknown">Diyanet • Konum seçilmedi</string>
     <string name="location_format">Location: %1$s, %2$s</string>
     <string name="next_prayer">NEXT PRAYER</string>
     <string name="no_upcoming">No upcoming prayer found</string>
