@@ -331,25 +331,38 @@ class MainActivity : Activity() {
     }
 
     private fun showDiyanetDistrictPicker() {
-        Toast.makeText(this, "Diyanet ilçe listesi yükleniyor…", Toast.LENGTH_SHORT).show()
-        DiyanetPrayerRepository.chooseDistricts { districts, error ->
-            if (districts.isNullOrEmpty()) {
-                Toast.makeText(this, error ?: "İlçe listesi alınamadı", Toast.LENGTH_LONG).show()
-                return@chooseDistricts
+        Toast.makeText(this, "81 ilin listesi yükleniyor…", Toast.LENGTH_SHORT).show()
+        DiyanetPrayerRepository.chooseCities { cities, cityError ->
+            if (cities.isNullOrEmpty()) {
+                Toast.makeText(this, cityError ?: "İl listesi alınamadı", Toast.LENGTH_LONG).show()
+                return@chooseCities
             }
-            val names = districts.map { it.name }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("Diyanet ilçesi seç")
-                .setItems(names) { _, which ->
-                    val selected = districts[which]
-                    Toast.makeText(this, "${selected.name} vakitleri indiriliyor…", Toast.LENGTH_SHORT).show()
-                    DiyanetPrayerRepository.select(this, selected) { success, message ->
-                        if (success) {
-                            locationLabel.text = "Diyanet • ${selected.name}"
-                            refreshAndSchedule()
-                        } else {
-                            Toast.makeText(this, message ?: "Vakitler alınamadı", Toast.LENGTH_LONG).show()
+                .setTitle("İl seç")
+                .setItems(cities.map { it.name }.toTypedArray()) { _, cityIndex ->
+                    val city = cities[cityIndex]
+                    Toast.makeText(this, "${city.name} ilçeleri yükleniyor…", Toast.LENGTH_SHORT).show()
+                    DiyanetPrayerRepository.chooseDistricts(city) { districts, districtError ->
+                        if (districts.isNullOrEmpty()) {
+                            Toast.makeText(this, districtError ?: "İlçe listesi alınamadı", Toast.LENGTH_LONG).show()
+                            return@chooseDistricts
                         }
+                        AlertDialog.Builder(this)
+                            .setTitle("${city.name} • İlçe seç")
+                            .setItems(districts.map { it.name }.toTypedArray()) { _, districtIndex ->
+                                val selected = districts[districtIndex]
+                                Toast.makeText(this, "${selected.name} vakitleri indiriliyor…", Toast.LENGTH_SHORT).show()
+                                DiyanetPrayerRepository.select(this, selected) { success, message ->
+                                    if (success) {
+                                        locationLabel.text = "Diyanet • ${selected.name}"
+                                        refreshAndSchedule()
+                                    } else {
+                                        Toast.makeText(this, message ?: "Vakitler alınamadı", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                            .setNegativeButton(R.string.cancel, null)
+                            .show()
                     }
                 }
                 .setNegativeButton(R.string.cancel, null)
