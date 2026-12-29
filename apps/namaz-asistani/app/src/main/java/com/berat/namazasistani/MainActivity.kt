@@ -357,7 +357,7 @@ class MainActivity : Activity() {
             String.format(Locale.getDefault(), "%.4f", longitude)
         )
 
-        val method = prefs.getString("method", "TURKEY") ?: "MWL"
+        val method = prefs.getString("method", "TURKEY") ?: "TURKEY"
         val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
         val todayTimes = runCatching {
             PrayerCalculator.times(latitude, longitude, Calendar.getInstance(), method, madhab)
@@ -475,7 +475,7 @@ class MainActivity : Activity() {
         }
         if (requested.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, requested.toTypedArray(), REQUEST_PERMISSIONS)
-        } else if (prefs.getString("latitude", null) == null) {
+        } else if (!prefs.getBoolean("manual_location", false)) {
             requestCurrentLocation()
         }
     }
@@ -487,7 +487,7 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_PERMISSIONS) {
-            if (hasLocationPermission() && prefs.getString("latitude", null) == null) requestCurrentLocation()
+            if (hasLocationPermission() && !prefs.getBoolean("manual_location", false)) requestCurrentLocation()
             refreshAndSchedule()
             updatePermissionStatus()
         }
@@ -516,7 +516,9 @@ class MainActivity : Activity() {
                 .maxByOrNull { it.time }
         }.getOrNull()
 
-        if (knownLocation != null) saveLocation(knownLocation)
+        if (knownLocation != null && System.currentTimeMillis() - knownLocation.time <= 6 * 60 * 60 * 1000L) {
+            saveLocation(knownLocation)
+        }
 
         val fineGranted = ContextCompat.checkSelfPermission(
             this, Manifest.permission.ACCESS_FINE_LOCATION
