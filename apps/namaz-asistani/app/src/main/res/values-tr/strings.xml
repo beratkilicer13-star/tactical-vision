@@ -43,7 +43,7 @@
     <string name="cancel">Vazgeç</string>
     <string name="invalid_coordinates">Geçerli enlem (-90 ile 90) ve boylam (-180 ile 180) gir.</string>
     <string name="method_mwl">Müslüman Dünya Birliği</string>
-    <string name="method_turkey">Türkiye açıları (yaklaşık)</string>
+    <string name="method_turkey">Türkiye (Diyanet hesaplama yöntemi)</string>
     <string name="method_egypt">Mısır Genel Ölçüm Kurumu</string>
     <string name="method_karachi">Karaçi İslam Bilimleri Üniversitesi</string>
     <string name="method_umm">Ümmü’l-Kura, Mekke</string>
