@@ -132,10 +132,10 @@ class MainActivity : Activity() {
         brand.addView(label(getString(R.string.app_title), 27f, COLOR_PRIMARY, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.10f
-        }, margins(-1, dp(4)))
+        }, margins(-1, -2, top = dp(4)))
         brand.addView(label(getString(R.string.app_subtitle), 13f, COLOR_MUTED).apply {
             gravity = Gravity.CENTER
-        }, margins(-1, dp(5)))
+        }, margins(-1, -2, top = dp(5)))
         content.addView(brand, margins(-1, -2, bottom = dp(10)))
 
         locationLabel = label(getString(R.string.location_unknown), 13f, COLOR_PRIMARY, true).apply {
