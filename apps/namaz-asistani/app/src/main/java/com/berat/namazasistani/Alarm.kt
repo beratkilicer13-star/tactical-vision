@@ -26,50 +26,25 @@ object AlarmScheduler {
             return
         }
 
-        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull() ?: run {
+        val cachedDays = DiyanetPrayerRepository.cachedDays(context, Calendar.getInstance(), DAYS_AHEAD)
+        if (cachedDays.isEmpty()) {
             PrayerNotifications.cancelDailySchedule(context)
             return
         }
-        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull() ?: run {
-            PrayerNotifications.cancelDailySchedule(context)
-            return
-        }
-        if (!latitude.isFinite() || latitude !in -90.0..90.0 ||
-            !longitude.isFinite() || longitude !in -180.0..180.0
-        ) {
-            PrayerNotifications.cancelDailySchedule(context)
-            return
-        }
-
-        val method = prefs.getString("method", "TURKEY") ?: "MWL"
-        val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
         val reminderMinutes = prefs.getInt("reminder_minutes", 45).coerceIn(0, 60)
         val now = System.currentTimeMillis()
         val scheduledIds = linkedSetOf<Int>()
 
-        for (dayOffset in 0 until DAYS_AHEAD) {
-            val day = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, dayOffset)
-                set(Calendar.HOUR_OF_DAY, 12)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            val dailyTimes = runCatching {
-                PrayerCalculator.times(latitude, longitude, day, method, madhab)
-            }.getOrNull() ?: continue
+        cachedDays.forEachIndexed { dayOffset, (day, dailyTimes) ->
             if (dayOffset == 0) PrayerNotifications.showDailySchedule(context, dailyTimes)
-
             dailyTimes.forEachIndexed { index, item ->
                 val (key, prayerTime) = item
                 if (!prefs.getBoolean("prayer_$key", true)) return@forEachIndexed
-
                 if (prayerTime.time > now) {
                     val prayerId = stableId(day, index, reminder = false)
                     scheduleOne(context, manager, prayerId, key, prayerTime, false, 0)
                     scheduledIds.add(prayerId)
                 }
-
                 if (reminderMinutes > 0) {
                     val reminderAt = Date(prayerTime.time - reminderMinutes * 60_000L)
                     if (reminderAt.time > now) {
