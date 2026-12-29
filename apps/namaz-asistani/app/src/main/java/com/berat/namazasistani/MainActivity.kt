@@ -635,7 +635,7 @@ class MainActivity : Activity() {
         val ready = hasCoordinates && hasExact && hasNotifications
 
         permissionStatus.text = when {
-            !hasCoordinates -> getString(R.string.status_location_needed)
+            !hasCoordinates -> "Diyanet vakitleri bekleniyor"
             !hasExact -> getString(R.string.status_exact_missing)
             !hasNotifications -> getString(R.string.status_notification_missing)
             else -> getString(R.string.status_ready)
