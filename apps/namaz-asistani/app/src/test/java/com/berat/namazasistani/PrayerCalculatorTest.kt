@@ -17,7 +17,7 @@ class PrayerCalculatorTest {
             latitude = 41.0082,
             longitude = 28.9784,
             calendar = calendar,
-            methodCode = "MWL",
+            methodCode = "TURKEY",
             madhabCode = "HANAFI"
         )
 
@@ -29,6 +29,18 @@ class PrayerCalculatorTest {
         assertTrue(
             result.zipWithNext().all { (first, second) -> first.second.before(second.second) }
         )
+    }
+
+    @Test
+    fun turkeyMethodReturnsFiveOrderedPrayerTimes() {
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.YEAR, 2026)
+            set(Calendar.MONTH, Calendar.DECEMBER)
+            set(Calendar.DAY_OF_MONTH, 29)
+        }
+        val result = PrayerCalculator.times(38.4891, 43.3800, calendar, "TURKEY", "HANAFI")
+        assertEquals(5, result.size)
+        assertTrue(result.zipWithNext().all { (first, second) -> first.second.before(second.second) })
     }
 
     @Test
