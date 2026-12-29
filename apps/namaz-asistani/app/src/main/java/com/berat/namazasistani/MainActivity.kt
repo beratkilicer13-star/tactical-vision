@@ -166,16 +166,10 @@ class MainActivity : Activity() {
         timesCard.addView(prayerRows, margins(-1, -2, top = dp(8)))
         content.addView(timesCard, margins(-1, -2, bottom = dp(18)))
 
-        val locationButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        locationButtons.addView(
-            primaryButton(getString(R.string.use_location)) { requestCurrentLocation() },
-            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) }
+        content.addView(
+            primaryButton("Diyanet ilçe seç") { showDiyanetDistrictPicker() },
+            margins(-1, dp(52), bottom = dp(10))
         )
-        locationButtons.addView(
-            primaryButton(getString(R.string.manual_location)) { showManualLocationDialog() },
-            LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) }
-        )
-        content.addView(locationButtons, margins(-1, -2, bottom = dp(10)))
 
         val actionButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actionButtons.addView(
@@ -466,18 +460,10 @@ class MainActivity : Activity() {
     }
 
     private fun requestInitialPermissions() {
-        val requested = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) requested.add(Manifest.permission.POST_NOTIFICATIONS)
-        if (!hasLocationPermission()) {
-            requested.add(Manifest.permission.ACCESS_FINE_LOCATION)
-            requested.add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        }
-        if (requested.isNotEmpty()) {
-            ActivityCompat.requestPermissions(this, requested.toTypedArray(), REQUEST_PERMISSIONS)
-        } else if (!prefs.getBoolean("manual_location", false)) {
-            requestCurrentLocation()
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_PERMISSIONS)
         }
     }
 
@@ -488,7 +474,6 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_PERMISSIONS) {
-            if (hasLocationPermission() && !prefs.getBoolean("manual_location", false)) requestCurrentLocation()
             refreshAndSchedule()
             updatePermissionStatus()
         }
