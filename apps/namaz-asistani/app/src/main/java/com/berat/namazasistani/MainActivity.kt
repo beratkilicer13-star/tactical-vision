@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(12), dp(8), dp(20))
+            setPadding(dp(8), dp(8), dp(8), dp(10))
         }
         brand.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher_foreground)
@@ -138,10 +138,12 @@ class MainActivity : Activity() {
         }, margins(-1, dp(5)))
         content.addView(brand, margins(-1, -2, bottom = dp(10)))
 
-        locationLabel = label(getString(R.string.location_unknown), 13f, COLOR_MUTED).apply {
+        locationLabel = label(getString(R.string.location_unknown), 13f, COLOR_PRIMARY, true).apply {
             gravity = Gravity.CENTER
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = rounded(COLOR_CARD_ALT, dp(14))
         }
-        content.addView(locationLabel, margins(-1, dp(30), bottom = dp(10)))
+        content.addView(locationLabel, margins(-1, -2, top = dp(8), bottom = dp(14)))
 
         permissionStatus = label("", 13f, COLOR_WARNING).apply {
             gravity = Gravity.CENTER
