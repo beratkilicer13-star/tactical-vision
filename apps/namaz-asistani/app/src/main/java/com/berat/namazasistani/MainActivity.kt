@@ -60,11 +60,11 @@ class MainActivity : Activity() {
         R.string.prayer_arabic_maghrib, R.string.prayer_arabic_isha
     )
     private val methodCodes = listOf(
-        "MWL", "TURKEY_APPROX", "EGYPT", "KARACHI", "UMM_AL_QURA",
+        "TURKEY", "MWL", "EGYPT", "KARACHI", "UMM_AL_QURA",
         "DUBAI", "QATAR", "KUWAIT", "MOONSIGHT", "SINGAPORE", "NORTH_AMERICA"
     )
     private val methodNameResources = listOf(
-        R.string.method_mwl, R.string.method_turkey, R.string.method_egypt,
+        R.string.method_turkey, R.string.method_mwl, R.string.method_egypt,
         R.string.method_karachi, R.string.method_umm, R.string.method_dubai,
         R.string.method_qatar, R.string.method_kuwait, R.string.method_moonsight,
         R.string.method_singapore, R.string.method_north_america
@@ -80,6 +80,13 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!prefs.getBoolean("turkey_method_migration_v1", false)) {
+            val previousMethod = prefs.getString("method", null)
+            if (previousMethod == null || previousMethod == "MWL" || previousMethod == "TURKEY_APPROX") {
+                prefs.edit().putString("method", "TURKEY").apply()
+            }
+            prefs.edit().putBoolean("turkey_method_migration_v1", true).apply()
+        }
         PrayerNotifications.createChannels(this)
         buildUi()
         requestInitialPermissions()
@@ -198,10 +205,10 @@ class MainActivity : Activity() {
         }, margins(-1, dp(54), top = dp(8)))
 
         val methodSpinner = spinner(methodNameResources.map { getString(it) })
-        methodSpinner.setSelection(methodCodes.indexOf(prefs.getString("method", "MWL")).coerceAtLeast(0))
+        methodSpinner.setSelection(methodCodes.indexOf(prefs.getString("method", "TURKEY")).coerceAtLeast(0))
         methodSpinner.onItemSelectedListener = itemSelected { position ->
             val selected = methodCodes[position]
-            if (prefs.getString("method", "MWL") != selected) {
+            if (prefs.getString("method", "TURKEY") != selected) {
                 prefs.edit().putString("method", selected).apply()
                 refreshAndSchedule()
             }
@@ -350,7 +357,7 @@ class MainActivity : Activity() {
             String.format(Locale.getDefault(), "%.4f", longitude)
         )
 
-        val method = prefs.getString("method", "MWL") ?: "MWL"
+        val method = prefs.getString("method", "TURKEY") ?: "MWL"
         val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
         val todayTimes = runCatching {
             PrayerCalculator.times(latitude, longitude, Calendar.getInstance(), method, madhab)
