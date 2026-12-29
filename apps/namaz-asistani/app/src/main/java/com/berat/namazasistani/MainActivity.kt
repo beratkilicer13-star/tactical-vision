@@ -97,6 +97,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshAndSchedule()
+        refreshDiyanetIfNeeded()
         updatePermissionStatus()
         handler.removeCallbacks(countdownTicker)
         handler.post(countdownTicker)
@@ -641,8 +642,7 @@ class MainActivity : Activity() {
 
     private fun updatePermissionStatus() {
         if (!::permissionStatus.isInitialized) return
-        val hasCoordinates = prefs.getString("latitude", null) != null &&
-            prefs.getString("longitude", null) != null
+        val hasCoordinates = DiyanetPrayerRepository.day(this, Calendar.getInstance()) != null
         val hasNotifications = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         val hasExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
