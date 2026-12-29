@@ -13,11 +13,7 @@ object PrayerCalculator {
     val prayerKeys = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     fun parameters(methodCode: String, madhabCode: String) = when (methodCode) {
-        "TURKEY_APPROX" -> CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters.apply {
-            // Angle-only approximation; this is not an official Diyanet timetable.
-            fajrAngle = 18.0
-            ishaAngle = 17.0
-        }
+        "TURKEY", "TURKEY_APPROX" -> CalculationMethod.TURKEY.parameters
         "EGYPT" -> CalculationMethod.EGYPTIAN.parameters
         "KARACHI" -> CalculationMethod.KARACHI.parameters
         "UMM_AL_QURA" -> CalculationMethod.UMM_AL_QURA.parameters
