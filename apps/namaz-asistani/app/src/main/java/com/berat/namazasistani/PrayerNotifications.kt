@@ -69,15 +69,8 @@ object PrayerNotifications {
         if (todayTimes.isEmpty()) return
         createChannels(context)
         val now = System.currentTimeMillis()
-        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull() ?: return
-        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull() ?: return
-        val method = prefs.getString("method", "TURKEY") ?: "MWL"
-        val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
         val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-        val tomorrowTimes = runCatching {
-            PrayerCalculator.times(latitude, longitude, tomorrow, method, madhab).associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
+        val tomorrowTimes = DiyanetPrayerRepository.day(context, tomorrow)?.toMap().orEmpty()
         val activeIndex = todayTimes.indexOfLast { it.second.time <= now }.let { if (it < 0) 4 else it }
         val remote = RemoteViews(context.packageName, R.layout.notification_prayer_schedule)
         remote.setTextViewText(R.id.schedule_title, context.getString(R.string.notification_schedule_title))
