@@ -34,51 +34,68 @@ object DiyanetPrayerRepository {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_URL, DEFAULT_URL) ?: DEFAULT_URL
 
+    // Diyanet'in Türkiye il kayıtları: /api/Place/States/2 listesiyle eşleşen ID'ler.
+    // Türkiye dışındaki ülke/eyalet seçenekleri bu sabit listede hiçbir zaman gösterilmez.
+    private val turkeyProvinces = listOf(
+        "ADANA", "ADIYAMAN", "AFYONKARAHİSAR", "AĞRI", "AKSARAY", "AMASYA",
+        "ANKARA", "ANTALYA", "ARDAHAN", "ARTVİN", "AYDIN", "BALIKESİR",
+        "BARTIN", "BATMAN", "BAYBURT", "BİLECİK", "BİNGÖL", "BİTLİS",
+        "BOLU", "BURDUR", "BURSA", "ÇANAKKALE", "ÇANKIRI", "ÇORUM",
+        "DENİZLİ", "DİYARBAKIR", "DÜZCE", "EDİRNE", "ELAZIĞ", "ERZİNCAN",
+        "ERZURUM", "ESKİŞEHİR", "GAZİANTEP", "GİRESUN", "GÜMÜŞHANE",
+        "HAKKARİ", "HATAY", "IĞDIR", "ISPARTA", "İSTANBUL", "İZMİR",
+        "KAHRAMANMARAŞ", "KARABÜK", "KARAMAN", "KARS", "KASTAMONU",
+        "KAYSERİ", "KİLİS", "KIRIKKALE", "KIRKLARELİ", "KIRŞEHİR",
+        "KOCAELİ", "KONYA", "KÜTAHYA", "MALATYA", "MANİSA", "MARDİN",
+        "MERSİN", "MUĞLA", "MUŞ", "NEVŞEHİR", "NİĞDE", "ORDU",
+        "OSMANİYE", "RİZE", "SAKARYA", "SAMSUN", "ŞANLIURFA", "SİİRT",
+        "SİNOP", "ŞIRNAK", "SİVAS", "TEKİRDAĞ", "TOKAT", "TRABZON",
+        "TUNCELİ", "UŞAK", "VAN", "YALOVA", "YOZGAT", "ZONGULDAK"
+    )
+
     fun chooseCities(callback: (List<District>?, String?) -> Unit) {
         io.execute {
             try {
-                val doc = Jsoup.connect(HOME_URL).userAgent("Mozilla/5.0 NamazAsistani/1.0")
-                    .timeout(25000).get()
-                val cityOptions = doc.select("select").map { select ->
-                    select.select("option").mapNotNull { option ->
-                        val id = option.attr("value").trim()
-                        val name = option.text().trim()
-                        if (id.matches(Regex("\\d{2,6}")) && name.isNotBlank() &&
-                            !name.contains("seç", true) && !name.contains("ülke", true)
-                        ) id to name else null
-                    }.distinctBy { it.first }
-                }.maxByOrNull { it.size }.orEmpty()
-                val found = linkedMapOf<String, District>()
-                cityOptions.forEach { (id, name) ->
-                    val url = "https://namazvakitleri.diyanet.gov.tr/tr-TR/$id"
-                    found[id] = District(name, url)
+                check(turkeyProvinces.size == 81) { "Türkiye il listesi doğrulanamadı" }
+                val cities = turkeyProvinces.mapIndexed { index, name ->
+                    val id = 500 + index
+                    District(name, id.toString())
                 }
-                if (found.isEmpty()) error("Diyanet il listesi okunamadı")
-                main.post { callback(found.values.sortedBy { it.name.lowercase(tr) }, null) }
+                main.post { callback(cities, null) }
             } catch (e: Exception) {
-                main.post { callback(null, e.localizedMessage ?: "Diyanet il listesi alınamadı") }
+                main.post { callback(null, e.localizedMessage ?: "Türkiye il listesi alınamadı") }
             }
         }
+    }
+
+    private fun diyanetSlug(value: String): String {
+        val normalized = value.lowercase(tr)
+            .replace('ı', 'i').replace('ğ', 'g').replace('ü', 'u')
+            .replace('ş', 's').replace('ö', 'o').replace('ç', 'c')
+        return normalized.replace(Regex("[^a-z0-9]+"), "-").trim('-')
     }
 
     fun chooseDistricts(city: District, callback: (List<District>?, String?) -> Unit) {
         io.execute {
             try {
-                val doc = Jsoup.connect(city.url).userAgent("Mozilla/5.0 NamazAsistani/1.0")
-                    .timeout(25000).get()
+                // Bu uç yalnızca Diyanet kayıtlarının ilçe adını ve ID'sini listeler.
+                // Namaz vakitlerinin kendisi aşağıda doğrudan Diyanet resmî sitesinden alınır.
+                val cityId = city.url.toIntOrNull() ?: error("Geçersiz Diyanet il kimliği")
+                val jsonText = Jsoup.connect("https://namazvakti.mtopal.dev/ilceler/$cityId")
+                    .ignoreContentType(true)
+                    .userAgent("Mozilla/5.0 NamazAsistani/1.0")
+                    .timeout(25000).execute().body()
+                val array = JSONArray(jsonText)
                 val found = linkedMapOf<String, District>()
-                val cityId = Regex("/tr-TR/(\\d+)").find(city.url)?.groupValues?.get(1)
-                if (cityId != null) found[cityId] = city
-                doc.select("a[href]").forEach { a ->
-                    val href = a.absUrl("href")
-                    val match = Regex("/tr-TR/(\\d+)(?:/|$)").find(href) ?: return@forEach
-                    val label = a.text().trim()
-                    if (label.contains("Namaz Vakitleri", true)) {
-                        val name = label.replace(Regex("\\s*Namaz Vakitleri.*", RegexOption.IGNORE_CASE), "").trim()
-                        if (name.isNotBlank()) found[match.groupValues[1]] = District(name, href)
-                    }
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val id = item.optString("IlceID").trim()
+                    val name = item.optString("IlceAdi").trim()
+                    if (id.isBlank() || name.isBlank()) continue
+                    val url = "https://namazvakitleri.diyanet.gov.tr/tr-TR/$id/${diyanetSlug(name)}-icin-namaz-vakti"
+                    found[id] = District(name, url)
                 }
-                if (found.isEmpty()) error("Bu il için ilçe listesi bulunamadı")
+                if (found.isEmpty()) error("${city.name} için ilçe listesi alınamadı")
                 main.post { callback(found.values.sortedBy { it.name.lowercase(tr) }, null) }
             } catch (e: Exception) {
                 main.post { callback(null, e.localizedMessage ?: "Diyanet ilçe listesi alınamadı") }
