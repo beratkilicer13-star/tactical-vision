@@ -91,6 +91,7 @@ class MainActivity : Activity() {
         buildUi()
         requestInitialPermissions()
         refreshAndSchedule()
+        refreshDiyanetIfNeeded(force = true)
     }
 
     override fun onResume() {
@@ -204,30 +205,18 @@ class MainActivity : Activity() {
             }
         }, margins(-1, dp(54), top = dp(8)))
 
-        val methodSpinner = spinner(methodNameResources.map { getString(it) })
-        methodSpinner.setSelection(methodCodes.indexOf(prefs.getString("method", "TURKEY")).coerceAtLeast(0))
-        methodSpinner.onItemSelectedListener = itemSelected { position ->
-            val selected = methodCodes[position]
-            if (prefs.getString("method", "TURKEY") != selected) {
-                prefs.edit().putString("method", selected).apply()
-                refreshAndSchedule()
-            }
-        }
-        addSetting(settings, getString(R.string.calculation_method), methodSpinner)
-
-        val madhabCodes = listOf("HANAFI", "SHAFI")
-        val madhabSpinner = spinner(listOf(
-            getString(R.string.madhab_hanafi), getString(R.string.madhab_shafi)
-        ))
-        madhabSpinner.setSelection(madhabCodes.indexOf(prefs.getString("madhab", "HANAFI")).coerceAtLeast(0))
-        madhabSpinner.onItemSelectedListener = itemSelected { position ->
-            val selected = madhabCodes[position]
-            if (prefs.getString("madhab", "HANAFI") != selected) {
-                prefs.edit().putString("madhab", selected).apply()
-                refreshAndSchedule()
-            }
-        }
-        addSetting(settings, getString(R.string.madhab), madhabSpinner)
+        settings.addView(
+            label("Diyanet resmî takvimi", 13f, COLOR_MUTED, true),
+            margins(-1, -2, top = dp(12), bottom = dp(4))
+        )
+        settings.addView(
+            label("Seçili bölge: ${DiyanetPrayerRepository.selectedName(this)}", 13f, COLOR_PRIMARY),
+            margins(-1, -2, bottom = dp(8))
+        )
+        settings.addView(
+            secondaryButton("İlçe değiştir") { showDiyanetDistrictPicker() },
+            margins(-1, dp(46), bottom = dp(8))
+        )
 
         val reminderSpinner = spinner(listOf(
             getString(R.string.reminder_none),
@@ -331,64 +320,76 @@ class MainActivity : Activity() {
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
+    private fun refreshDiyanetIfNeeded(force: Boolean = false) {
+        val last = prefs.getLong("diyanet_cache_time", 0L)
+        if (!force && System.currentTimeMillis() - last < 6 * 60 * 60 * 1000L) return
+        DiyanetPrayerRepository.refresh(this) { success, error ->
+            if (success) {
+                locationLabel.text = "Diyanet • ${DiyanetPrayerRepository.selectedName(this)}"
+                refreshAndSchedule()
+                Toast.makeText(this, "Diyanet vakitleri güncellendi.", Toast.LENGTH_SHORT).show()
+            } else if (DiyanetPrayerRepository.day(this, Calendar.getInstance()) == null) {
+                permissionStatus.text = "Diyanet vakitleri alınamadı: ${error ?: "Bağlantıyı kontrol edin"}"
+                permissionStatus.setTextColor(COLOR_WARNING)
+            }
+        }
+    }
+
+    private fun showDiyanetDistrictPicker() {
+        Toast.makeText(this, "Diyanet ilçe listesi yükleniyor…", Toast.LENGTH_SHORT).show()
+        DiyanetPrayerRepository.chooseDistricts { districts, error ->
+            if (districts.isNullOrEmpty()) {
+                Toast.makeText(this, error ?: "İlçe listesi alınamadı", Toast.LENGTH_LONG).show()
+                return@chooseDistricts
+            }
+            val names = districts.map { it.name }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle("Diyanet ilçesi seç")
+                .setItems(names) { _, which ->
+                    val selected = districts[which]
+                    Toast.makeText(this, "${selected.name} vakitleri indiriliyor…", Toast.LENGTH_SHORT).show()
+                    DiyanetPrayerRepository.select(this, selected) { success, message ->
+                        if (success) {
+                            locationLabel.text = "Diyanet • ${selected.name}"
+                            refreshAndSchedule()
+                        } else {
+                            Toast.makeText(this, message ?: "Vakitler alınamadı", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
     private fun refreshAndSchedule() {
         if (!::prayerRows.isInitialized) return
-
-        val latitude = prefs.getString("latitude", null)?.toDoubleOrNull()
-        val longitude = prefs.getString("longitude", null)?.toDoubleOrNull()
-        if (latitude == null || longitude == null ||
-            !latitude.isFinite() || latitude !in -90.0..90.0 ||
-            !longitude.isFinite() || longitude !in -180.0..180.0
-        ) {
-            locationLabel.text = getString(R.string.location_unknown)
+        val todayTimes = DiyanetPrayerRepository.day(this, Calendar.getInstance())
+        if (todayTimes == null) {
+            locationLabel.text = "Diyanet • ${DiyanetPrayerRepository.selectedName(this)}"
             prayerRows.removeAllViews()
             nextPrayerName.text = getString(R.string.no_upcoming)
             nextPrayerTime.text = "--:--"
-            countdown.text = ""
+            countdown.text = "Resmî vakitler indiriliyor…"
             nextPrayerDate = null
             AlarmScheduler.scheduleUpcoming(this)
             updatePermissionStatus()
             return
         }
 
-        locationLabel.text = getString(
-            R.string.location_format,
-            String.format(Locale.getDefault(), "%.4f", latitude),
-            String.format(Locale.getDefault(), "%.4f", longitude)
-        )
-
-        val method = prefs.getString("method", "TURKEY") ?: "TURKEY"
-        val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
-        val todayTimes = runCatching {
-            PrayerCalculator.times(latitude, longitude, Calendar.getInstance(), method, madhab)
-        }.getOrElse {
-            prayerRows.removeAllViews()
-            nextPrayerName.text = getString(R.string.no_upcoming)
-            nextPrayerTime.text = "--:--"
-            countdown.text = ""
-            nextPrayerDate = null
-            permissionStatus.text = it.localizedMessage ?: getString(R.string.status_location_needed)
-            return
-        }
-
+        locationLabel.text = "Diyanet • ${DiyanetPrayerRepository.selectedName(this)}"
         prayerRows.removeAllViews()
         prayerCountdownViews.clear()
         val now = System.currentTimeMillis()
         val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-        val tomorrowTimes = runCatching {
-            PrayerCalculator.times(latitude, longitude, tomorrow, method, madhab).associate { it.first to it.second }
-        }.getOrDefault(emptyMap())
+        val tomorrowTimes = DiyanetPrayerRepository.day(this, tomorrow)?.toMap().orEmpty()
         val activeIndex = todayTimes.indexOfLast { it.second.time <= now }.let { if (it < 0) 4 else it }
         todayTimes.forEachIndexed { index, (key, time) ->
             val target = if (time.time > now) time else tomorrowTimes[key] ?: time
             prayerRows.addView(prayerRow(key, time, target, index == activeIndex))
         }
-
-        val upcoming = todayTimes.firstOrNull { it.second.time > now } ?: runCatching {
-            val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
-            PrayerCalculator.times(latitude, longitude, tomorrow, method, madhab).firstOrNull()
-        }.getOrNull()
-
+        val upcoming = todayTimes.firstOrNull { it.second.time > now } ?: tomorrowTimes.entries
+            .firstOrNull()?.let { it.key to it.value }
         if (upcoming != null) {
             val index = prayerKeys.indexOf(upcoming.first).coerceAtLeast(0)
             nextPrayerName.text = getString(prayerNameResources[index])
@@ -401,7 +402,6 @@ class MainActivity : Activity() {
             countdown.text = ""
             nextPrayerDate = null
         }
-
         AlarmScheduler.scheduleUpcoming(this)
         updatePermissionStatus()
     }
