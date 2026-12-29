@@ -41,7 +41,7 @@ object AlarmScheduler {
             return
         }
 
-        val method = prefs.getString("method", "MWL") ?: "MWL"
+        val method = prefs.getString("method", "TURKEY") ?: "MWL"
         val madhab = prefs.getString("madhab", "HANAFI") ?: "HANAFI"
         val reminderMinutes = prefs.getInt("reminder_minutes", 45).coerceIn(0, 60)
         val now = System.currentTimeMillis()
