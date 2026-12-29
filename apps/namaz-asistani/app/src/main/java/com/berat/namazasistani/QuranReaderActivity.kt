@@ -145,6 +145,25 @@ class QuranReaderActivity : Activity() {
         column.addView(reciterButton, LinearLayout.LayoutParams(-1, dp(46)))
         updateReciterLabel()
         column.addView(Button(this).apply {
+            text = "Tüm Kur’an’ı baştan sona dinle"
+            isAllCaps = false
+            setOnClickListener {
+                val intent = Intent(this@QuranReaderActivity, QuranAudioService::class.java)
+                    .setAction(QuranAudioService.ACTION_PLAY_ALL)
+                    .putExtra(QuranAudioService.EXTRA_RECITER_ID, selectedReciter)
+                    .putExtra(QuranAudioService.EXTRA_RECITER, reciterName(selectedReciter))
+                try {
+                    startForegroundService(intent)
+                    backgroundPlaybackRequested = true
+                    backgroundPlaybackPaused = false
+                    audioButton.text = "Duraklat"
+                    status.text = "Kur’an Fâtiha’dan Nâs’a kadar sırayla çalacak. Ekranı kapatabilirsin."
+                } catch (error: Exception) {
+                    status.text = "Tam Kur’an dinletisi başlatılamadı: ${error.message}"
+                }
+            }
+        }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(6) })
+        column.addView(Button(this).apply {
             text = "Favori surelerim"
             isAllCaps = false
             setOnClickListener { showFavorites() }
